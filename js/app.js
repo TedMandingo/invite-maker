@@ -264,6 +264,7 @@ document.getElementById('fabDownload').addEventListener('click', () => triggerDo
 document.getElementById('fabPreview').addEventListener('click', () => {
   mobilePreviewModal.classList.add('open');
   mobilePreviewModal.setAttribute('aria-hidden', 'false');
+  updatePhoneScales();
   updateLivePreview();
 });
 document.getElementById('mPreviewClose').addEventListener('click', () => {
@@ -271,6 +272,21 @@ document.getElementById('mPreviewClose').addEventListener('click', () => {
   mobilePreviewModal.setAttribute('aria-hidden', 'true');
   if (isPlayingPreview) setPlayPreview(false);
 });
+
+function updatePhoneScales() {
+  const stage = document.querySelector('.phone-stage');
+  if (stage && stage.clientWidth && stage.clientHeight) {
+    const k = Math.max(0.45, Math.min(0.76, (stage.clientHeight - 8) / 952, (stage.clientWidth - 8) / 454));
+    document.documentElement.style.setProperty('--k', k.toFixed(4));
+  }
+  const mBody = document.querySelector('.mpreview-body');
+  if (mBody && mBody.clientWidth && mBody.clientHeight) {
+    const mk = Math.max(0.45, Math.min(0.86, (mBody.clientHeight - 16) / 952, (mBody.clientWidth - 16) / 454));
+    document.documentElement.style.setProperty('--mk', mk.toFixed(4));
+  }
+}
+
+window.addEventListener('resize', updatePhoneScales);
 
 // Listen for guest music trigger from Play preview iframe
 window.addEventListener('message', (e) => {
@@ -285,4 +301,5 @@ window.addEventListener('message', (e) => {
 // Boot
 populateThemeSelects();
 renderAllForm();
+requestAnimationFrame(updatePhoneScales);
 updateLivePreview();

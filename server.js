@@ -42,9 +42,11 @@ function serveStandaloneDemo(slug, res) {
       vm.runInNewContext(code, ctx);
       let html = (ctx.TPLS && ctx.TPLS[slug]) || (ctx.window.TPLS && ctx.window.TPLS[slug]) || '';
       if (!html) throw new Error('Empty template');
+      const centerFitCss = '<style>.page{max-width:480px;margin-left:auto;margin-right:auto}.in>.head,.in>.rbox,.in>.after,.in>.pulltip,.in>.stack,.in>.rsvp,.in>.bye{margin-left:auto;margin-right:auto}@media (max-width:380px){.in{padding-left:14px!important;padding-right:14px!important}.rbox,.stage{zoom:.9}}</style>';
       html = html
         .replace('<!--BASE-->', () => '<base href="/invite/" />')
         .replace('<!--INV-->', () => '')
+        .replace('</head>', () => `${centerFitCss}</head>`)
         .replace(/(src=["'])photos\//g, '$1/invite/images/photos/')
         .replace(/(src=["'])song\.mp3(["'])/g, '$1/invite/audio/song.mp3$2');
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });

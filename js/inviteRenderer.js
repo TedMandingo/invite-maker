@@ -249,10 +249,19 @@ export async function buildInvitationHtmlAsync(state, options = {}) {
   const ogMeta = `<meta property="og:title" content="${C.title.replace(/"/g, '&quot;')}" /><meta property="og:image" content="${ogSrc}" />`;
   const styleOverrides = buildStyleOverrides(state);
 
+  const centerFitCss = `<style>
+    .page{max-width:480px;margin-left:auto;margin-right:auto}
+    .in>.head,.in>.rbox,.in>.after,.in>.pulltip,.in>.stack,.in>.rsvp,.in>.bye{margin-left:auto;margin-right:auto}
+    @media (max-width:380px){
+      .in{padding-left:14px!important;padding-right:14px!important}
+      .rbox,.stage{zoom:.9}
+    }
+  </style>`;
+
   let html = tplHtml
     .replace('<!--BASE-->', () => baseTag)
     .replace('<!--INV-->', () => invInjection)
-    .replace('</head>', () => `${ogMeta}${styleOverrides}</head>`);
+    .replace('</head>', () => `${ogMeta}${centerFitCss}${styleOverrides}</head>`);
 
   if (!isExport) {
     html = html
