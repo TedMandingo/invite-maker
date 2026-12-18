@@ -1,0 +1,9 @@
+{
+  "name": "invite-maker",
+  "version": "1.0.0",
+  "description": "Custom Digital Invitation Builder (1:1 Editor & Live Guest Preview)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
