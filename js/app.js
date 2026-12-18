@@ -9,7 +9,7 @@ import {
   openMusicModal,
   openOgModal,
 } from './modals.js';
-import { buildInvitationHtml } from './inviteRenderer.js';
+import { buildInvitationHtmlAsync } from './inviteRenderer.js';
 import { triggerDownloadFlow } from './checkout.js';
 import { audioEngine } from './audioEngine.js';
 
@@ -21,6 +21,17 @@ function getInitialSlug() {
 
 let state = createInitialState(getInitialSlug(), 'wedding');
 let isPlayingPreview = false;
+let renderSeq = 0;
+let liveTimer = null;
+
+function scheduleLivePreview(focusSection = null, immediate = false) {
+  clearTimeout(liveTimer);
+  if (immediate) {
+    updateLivePreview(focusSection);
+    return;
+  }
+  liveTimer = setTimeout(() => updateLivePreview(focusSection), 90);
+}
 
 const dselDesktop = document.getElementById('dsel');
 const dselMobile = document.getElementById('dselMobile');
@@ -44,8 +55,10 @@ function populateThemeSelects() {
   dselMobile.value = state.themeSlug;
 }
 
-function updateLivePreview(focusSection = null) {
-  const html = buildInvitationHtml(state, { mode: 'live', baseHref: window.location.origin + '/invite/' });
+async function updateLivePreview(focusSection = null) {
+  const seq = ++renderSeq;
+  const html = await buildInvitationHtmlAsync(state, { mode: 'live', baseHref: window.location.origin + '/invite/' });
+  if (seq !== renderSeq) return;
   const writePreserveScroll = (iframe) => {
     let prevScroll = 0;
     try {
@@ -77,7 +90,7 @@ function scrollPreviewTo(section) {
   } catch {}
 }
 
-function setPlayPreview(play) {
+async function setPlayPreview(play) {
   isPlayingPreview = play;
   audioEngine.stop();
 
@@ -99,7 +112,8 @@ function setPlayPreview(play) {
   updateBar(mPvStatus, mPlayToggle);
 
   if (play) {
-    const playHtml = buildInvitationHtml(state, { mode: 'play', baseHref: window.location.origin + '/invite/' });
+    const playHtml = await buildInvitationHtmlAsync(state, { mode: 'play', baseHref: window.location.origin + '/invite/' });
+    if (!isPlayingPreview) return;
     pvPlay.srcdoc = playHtml;
     pvPlay.classList.add('on');
     pvLive.classList.remove('on');
@@ -126,7 +140,7 @@ function renderAllForm() {
     onFocusSection: (sec) => scrollPreviewTo(sec),
     onLiveChange: (sec) => {
       if (isPlayingPreview) setPlayPreview(false);
-      updateLivePreview(sec);
+      scheduleLivePreview(sec, false);
     },
     onOpenFontModal: (targetKey) => openFontModal(state, targetKey, () => {
       renderAllForm();

@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Animated Wedding Invite Maker | Online Invitation Link for WhatsApp – ₹299</title>
+  <link rel="icon" href="/invite/images/favicon.ico" />
+  <link rel="apple-touch-icon" href="/invite/images/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;1,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/invite/css/catalog.css" />
+  <link rel="stylesheet" href="/invite/css/free.css" />
+  <style>
+    .filter-bar {
+      max-width: 1320px;
+      margin: 14px auto 8px;
+      padding: 0 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .fchip {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font: 600 13px Inter, sans-serif;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .fchip span {
+      opacity: 0.7;
+      font-weight: 500;
+      font-size: 12px;
+    }
+    .fchip[aria-pressed="true"] {
+      background: var(--acc);
+      border-color: var(--acc);
+      color: #fff;
+    }
+    .fchip[aria-pressed="true"] span {
+      opacity: 0.9;
+    }
+    .tcard .vid {
+      cursor: pointer;
+    }
+    .tcard .sound-tag {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--ink);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+      pointer-events: none;
+    }
+    .tcard .pill-tag {
+      position: absolute;
+      left: 50%;
+      bottom: 10px;
+      transform: translateX(-50%);
+      background: rgba(20, 15, 16, 0.72);
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="in">
+      <a class="brand" href="/invite/#ready"><b>Invite</b> Studio</a>
+      <span class="sp"></span>
+      <a class="btn ghost" href="/invite/make">Continue my invite</a>
+    </div>
+  </header>
+
+  <a class="ticker" href="https://youtube.com/shorts/7hRwpmy5iG0" target="_blank" rel="noopener noreferrer">
+    <div class="tk-track">
+      <div class="tk-g">
+        <span class="tk-i"><i>▶</i> How to get live link after download ZIP <b>Watch here</b></span><span class="tk-d">+</span>
+        <span class="tk-i"><i>▶</i> How to get live link after download ZIP <b>Watch here</b></span><span class="tk-d">+</span>
+        <span class="tk-i"><i>▶</i> How to get live link after download ZIP <b>Watch here</b></span><span class="tk-d">+</span>
+        <span class="tk-i"><i>▶</i> How to get live link after download ZIP <b>Watch here</b></span><span class="tk-d">+</span>
+      </div>
+      <div class="tk-g" aria-hidden="true">
+        <span class="tk-i"><i>▶</i> How to get live link after download ZIP <b>Watch here</b></span><span class="tk-d">+</span>
+        <span class="tk-i"><i>▶</i> How to get live link after download ZIP <b>Watch here</b></span><span class="tk-d">+</span>
+        <span class="tk-i"><i>▶</i> How to get live link after download ZIP <b>Watch here</b></span><span class="tk-d">+</span>
+        <span class="tk-i"><i>▶</i> How to get live link after download ZIP <b>Watch here</b></span><span class="tk-d">+</span>
+      </div>
+    </div>
+  </a>
+
+  <section class="mswitch" role="tablist" aria-label="Choose how to make your invite">
+    <button type="button" class="ms ms-free" id="tabFree" role="tab" aria-selected="false">
+      <div class="ms-big">FREE <em>1 DESIGN ONLY</em></div>
+      <b>Make it yourself with Claude</b>
+      <small>Claude Pro needed · 15 steps · ~20 min</small>
+      <span class="ms-go">Start free method ↓</span>
+    </button>
+
+    <button type="button" class="ms ms-ready on" id="tabReady" role="tab" aria-selected="true">
+      <span class="ms-badge">★ Recommended</span>
+      <div class="ms-big">₹299 <em><s>₹499</s> · 50 premium designs</em></div>
+      <b>Don’t have Claude Pro?</b>
+      <small>Ready in 5 min · no effort</small>
+      <span class="ms-go">Click here →</span>
+    </button>
+  </section>
+
+  <div id="pane-ready">
+    <div class="filter-bar" role="group" aria-label="Filter designs">
+      <button type="button" class="fchip" data-faith="all" aria-pressed="true">All <span>50</span></button>
+      <button type="button" class="fchip" data-faith="hindu" aria-pressed="false">Hindu <span>30</span></button>
+      <button type="button" class="fchip" data-faith="christian" aria-pressed="false">Christian <span>13</span></button>
+      <button type="button" class="fchip" data-faith="muslim" aria-pressed="false">Muslim <span>13</span></button>
+    </div>
+
+    <main class="grid" id="catalogGrid"></main>
+
+    <a class="ytlive" href="https://youtu.be/e9iBZW8f528" target="_blank" rel="noopener noreferrer">
+      <div class="ytthumb">
+        <img src="/invite/images/vercel-live-tutorial-thumb.jpg" alt="How to get a live link for your invite in 1 minute" loading="lazy" />
+        <i>▶</i>
+      </div>
+      <div class="yttx">
+        <small>1-Minute Video Guide</small>
+        <b>After you download: Get a live link for your invite — free, in 1 minute</b>
+        <span>Upload your downloaded ZIP to Vercel or Netlify Drop and get an instant WhatsApp link.</span>
+        <em>Watch tutorial on YouTube →</em>
+      </div>
+    </a>
+  </div>
+
+  <section class="freepane" id="pane-free" hidden>
+    <div class="fm-head">
+      <span class="fm-eye">Free DIY Method</span>
+      <h2>Build your own interactive wedding invite with Claude</h2>
+      <p>Follow the 15-step prompt workflow below in Claude Pro, or switch back to the 5-minute builder with 50 ready designs.</p>
+    </div>
+
+    <a class="fm-nudge" href="#ready" id="switchReadyNudge">
+      <span><b>Want all 50 animations ready in 5 minutes?</b> Skip the prompts and customize any template live.</span>
+      <em>Use 50 designs · ₹299 →</em>
+    </a>
+
+    <div class="pv-cover">
+      <img src="/invite/images/wedding-invite-cover.jpg" alt="Interactive digital wedding invitation example" loading="lazy" />
+    </div>
+
+    <div class="pv-content">
+      <a class="pv-yt" href="https://youtu.be/e9iBZW8f528" target="_blank" rel="noopener noreferrer">
+        <span class="pv-yt-thumb">
+          <img src="/invite/images/wedding-tutorial-thumb.jpg" alt="Watch the free wedding invite tutorial" loading="lazy" />
+          <span class="pv-yt-play">
+            <svg viewBox="0 0 68 48"><path class="ytb" d="M66.52 7.74c-.78-2.93-2.49-5.41-5.42-6.19C55.79.13 34 0 34 0S12.21.13 6.9 1.55c-2.93.78-4.63 3.26-5.42 6.19C.06 13.05 0 24 0 24s.06 10.95 1.48 16.26c.78 2.93 2.49 5.41 5.42 6.19C12.21 47.87 34 48 34 48s21.79-.13 27.1-1.55c2.93-.78 4.64-3.26 5.42-6.19C67.94 34.95 68 24 68 24s-.06-10.95-1.48-16.26z"/><path fill="#fff" d="M45 24L27 14v20"/></svg>
+          </span>
+        </span>
+        <span class="pv-yt-meta">
+          <b>Step-by-step Video Tutorial</b>
+          <i>Watch how to generate, customize, and publish your invite ZIP for free.</i>
+          <span class="pv-yt-cta">Watch Tutorial →</span>
+        </span>
+      </a>
+
+      <div class="pv-prompt">
+        <div class="pv-prompt-head">
+          <span>Starter Prompt for Claude</span>
+          <button type="button" class="pv-copy" id="copyFreePrompt">Copy prompt</button>
+        </div>
+        <pre><code id="freePromptCode">Create a mobile-first single-file HTML/CSS/JS wedding invitation with:
+1. An animated arched double-door entrance ("TAP HERE TO OPEN") that opens into background music.
+2. Hero card with blurred cover portrait, Ganesha/emblem icon, couple names, and parents' names.
+3. Interactive Save-the-Date blooming rose reveal with live countdown and Google Calendar button.
+4. Swipeable function cards (Haldi, Mehendi, Sangeet, Pheras), circular photo gallery, and venue Google Maps directions.</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="seo">
+    <h2>Online wedding invitation website — one link for WhatsApp</h2>
+    <p>Replace heavy PDFs with a fast, interactive invitation link your guests open directly on WhatsApp. Every design includes an animated entrance, custom couple &amp; family details, Save-the-Date reveal, swipeable ceremony cards, photo carousel, Google Maps directions, and background music.</p>
+
+    <div class="seo-pts">
+      <div><b>50 Faith &amp; Style Templates</b><span>Hindu, Christian, Muslim/Nikah, and universal minimalist designs — each with its own opening door and interactive date reveal.</span></div>
+      <div><b>Edit Live on Phone or Desktop</b><span>Type your names, pick fonts &amp; colours, pan/zoom photos, trim any song, and preview your WhatsApp card in real time.</span></div>
+      <div><b>Standalone Offline ZIP</b><span>Download a clean self-contained folder with all photos, audio, and Open Graph tags ready for Vercel, Netlify, or any host.</span></div>
+      <div><b>Wedding, Engagement, Birthday &amp; Griha</b><span>Switch occasion types in one click with tailored fields, wording, and ceremony presets.</span></div>
+    </div>
+
+    <div class="faq">
+      <h2>Questions</h2>
+      <details><summary>How do I share the invite on WhatsApp after downloading?</summary><p>Unzip the downloaded folder and drag it onto Netlify Drop or Vercel (free). It gives you an instant HTTPS link with your customized WhatsApp preview photo and title.</p></details>
+      <details><summary>Can I preview how my invite looks like a guest before downloading?</summary><p>Yes — click Play preview in the editor anytime to experience the loading screen, opening door animation, interactive Save-the-Date reveal, and background music.</p></details>
+      <details><summary>Do all 50 templates support custom fonts, colours, and photos?</summary><p>Yes. Every template supports custom typography (32 Google Fonts), custom colours, 9:19 cover pan/zoom, custom PNG logo upload, and 3:4 photo cropping.</p></details>
+      <details><summary>Can I upload my own MP3 or trim a song from the library?</summary><p>Yes. Choose from 25 built-in tracks or upload your own MP3, then drag the waveform window to select the exact start time and loop duration.</p></details>
+      <details><summary>Which occasions are supported besides weddings?</summary><p>Wedding (with swipeable Functions), Engagement, Birthday, and Griha Pravesh.</p></details>
+      <details><summary>Can I switch between Hindu, Christian, and Muslim designs?</summary><p>Yes. Choosing a Christian or Muslim design automatically adapts the emblem, opening title, and ceremony defaults.</p></details>
+      <details><summary>Does it include an Add to Calendar button and Google Maps link?</summary><p>Yes. Guests can add your main date directly to their calendar and open Google Maps directions from your venue address.</p></details>
+      <details><summary>Need help customizing or publishing your link?</summary><p>Tap the green Support button in the editor to message on WhatsApp (+91 70007 55208).</p></details>
+    </div>
+  </section>
+
+  <footer>
+    <div>Made by Ai Ka Thekedaar · aikathekedaar.in</div>
+    <div class="lgl">
+      <a href="/invite/make">Editor</a>
+      <a href="https://aikathekedaar.in/terms" target="_blank" rel="noopener noreferrer">Terms</a>
+      <a href="https://aikathekedaar.in/refund-policy" target="_blank" rel="noopener noreferrer">Refunds</a>
+      <a href="https://wa.me/917000755208" target="_blank" rel="noopener noreferrer">Contact</a>
+    </div>
+  </footer>
+
+  <script type="module" src="/invite/js/catalog.js"></script>
+</body>
+</html>

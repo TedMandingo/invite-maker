@@ -1,6 +1,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 
 const PORT = process.env.PORT || 4173;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -18,14 +19,66 @@ const MIME = {
   '.webp': 'image/webp',
   '.ico': 'image/x-icon',
   '.mp3': 'audio/mpeg',
+  '.mp4': 'video/mp4',
   '.woff2': 'font/woff2',
 };
 
+function serveStandaloneDemo(slug, res) {
+  const tplJsPath = path.normalize(path.join(ROOT, 't', `${slug}.js`));
+  if (!tplJsPath.startsWith(path.join(ROOT, 't'))) {
+    res.writeHead(403);
+    res.end('Forbidden');
+    return;
+  }
+  fs.readFile(tplJsPath, 'utf8', (err, code) => {
+    if (err) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Template not found');
+      return;
+    }
+    try {
+      const ctx = { window: {}, TPLS: {} };
+      ctx.window = ctx;
+      vm.runInNewContext(code, ctx);
+      let html = (ctx.TPLS && ctx.TPLS[slug]) || (ctx.window.TPLS && ctx.window.TPLS[slug]) || '';
+      if (!html) throw new Error('Empty template');
+      html = html
+        .replace('<!--BASE-->', () => '<base href="/invite/" />')
+        .replace('<!--INV-->', () => '')
+        .replace(/(src=["'])photos\//g, '$1/invite/images/photos/')
+        .replace(/(src=["'])song\.mp3(["'])/g, '$1/invite/audio/song.mp3$2');
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(html);
+    } catch (e) {
+      console.error('Demo render error:', slug, e);
+      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Template render error');
+    }
+  });
+}
+
 const server = http.createServer((req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
-  let relPath = urlPath === '/' || urlPath === '/invite' || urlPath === '/invite/' || urlPath === '/invite/make'
-    ? '/index.html'
-    : urlPath.replace(/^\/invite/, '');
+
+  // Standalone template demo route: /invite/t/<slug> or /invite/t/<slug>.html
+  const demoMatch = urlPath.match(/^\/(?:invite\/)?t\/([a-z0-9-]+)(?:\.html)?$/i);
+  if (demoMatch && !urlPath.endsWith('.js')) {
+    serveStandaloneDemo(demoMatch[1], res);
+    return;
+  }
+
+  let relPath;
+  if (urlPath === '/' || urlPath === '/invite' || urlPath === '/invite/' || urlPath === '/invite/index.html') {
+    relPath = '/catalog.html';
+  } else if (urlPath === '/invite/make' || urlPath === '/invite/make.html' || urlPath === '/make') {
+    relPath = '/index.html';
+  } else if (/^\/(?:invite\/)?t\/photos\//.test(urlPath)) {
+    relPath = '/images/photos/' + urlPath.replace(/^\/(?:invite\/)?t\/photos\//, '');
+  } else if (/^\/(?:invite\/)?t\/song\.mp3$/.test(urlPath)) {
+    relPath = '/audio/song.mp3';
+  } else {
+    relPath = urlPath.replace(/^\/invite/, '');
+  }
 
   const filePath = path.normalize(path.join(ROOT, relPath));
   if (!filePath.startsWith(ROOT)) {
@@ -47,5 +100,5 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`Invite Editor running at http://${HOST}:${PORT}/invite/make`);
+  console.log(`Invite Studio running at http://${HOST}:${PORT}/invite/`);
 });

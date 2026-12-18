@@ -1,7 +1,7 @@
 import { getTheme, MUSIC_TRACKS } from './themes.js';
 import { EVENT_TYPE_META } from './state.js';
 import { openModal, closeModal, openTermsModal, openRefundModal } from './modals.js';
-import { buildInvitationHtml } from './inviteRenderer.js';
+import { buildInvitationHtmlAsync } from './inviteRenderer.js';
 import { buildZipBlob, dataUrlToBytes } from './zipBuilder.js';
 
 const COUNTRIES = [
@@ -229,8 +229,16 @@ async function buildAndDownloadZip(state) {
     await addAsset('audio', 'music', audioUrl);
   }
 
-  const html = buildInvitationHtml(state, { mode: 'play', isExport: true, assetMap });
+  const html = await buildInvitationHtmlAsync(state, { mode: 'play', isExport: true, assetMap });
   entries.unshift({ name: 'index.html', data: html });
+  entries.push({
+    name: 'vercel.json',
+    data: JSON.stringify({ cleanUrls: true, trailingSlash: false }, null, 2),
+  });
+  entries.push({
+    name: 'HOW-TO-PUBLISH.txt',
+    data: '1. Unzip this folder.\n2. Drag and drop the unzipped folder onto Netlify Drop (app.netlify.com/drop) or Vercel (vercel.com/new).\n3. Copy your live HTTPS URL and share it on WhatsApp!\nTutorial: https://youtube.com/shorts/7hRwpmy5iG0\n',
+  });
 
   const blob = buildZipBlob(entries);
   const url = URL.createObjectURL(blob);
@@ -412,7 +420,8 @@ function openContactCheckoutModal(state) {
       postBox.hidden = false;
       postBox.innerHTML = `
         <div class="livebox">
-          <strong>ZIP downloaded!</strong> Unzip and upload the folder to Netlify Drop, Vercel, or Tiiny.host to get your instant shareable WhatsApp link.
+          <strong>ZIP downloaded!</strong> Unzip and upload the folder to Vercel, Netlify Drop, or Tiiny.host to get your instant shareable WhatsApp link.
+          <img src="./guide/vercel-guide.jpg" alt="How to publish your invite ZIP live" style="width:100%;border-radius:8px;margin-top:8px;border:1px solid var(--line);" />
           <div style="margin-top:10px;">
             <a class="ytcard" href="https://youtube.com/shorts/7hRwpmy5iG0" target="_blank" rel="noopener noreferrer">
               <span>▶ How to get live link after download ZIP</span>
