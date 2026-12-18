@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 
 const PORT = process.env.PORT || 4173;
+const HOST = process.env.HOST || '0.0.0.0';
 const ROOT = __dirname;
 
 const MIME = {
@@ -45,6 +46,6 @@ const server = http.createServer((req, res) => {
   });
 });
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`Invite Editor running at http://127.0.0.1:${PORT}/invite/make`);
+server.listen(PORT, HOST, () => {
+  console.log(`Invite Editor running at http://${HOST}:${PORT}/invite/make`);
 });

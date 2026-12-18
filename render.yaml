@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: invite-maker
+    runtime: node
+    plan: free
+    buildCommand: ""
+    startCommand: "node server.js"
+    healthCheckPath: "/invite/make"
+    envVars:
+      - key: NODE_ENV
+        value: production

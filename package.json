@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "Custom Digital Invitation Builder (1:1 Editor & Live Guest Preview)",
   "main": "server.js",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node server.js"
   }
