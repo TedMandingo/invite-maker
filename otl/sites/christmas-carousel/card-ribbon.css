@@ -1,0 +1,105 @@
+@font-face{font-family:Pinyon;src:url(media/pinyon.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Manrope;src:url(media/manrope.woff2) format("woff2");font-weight:200 800;font-display:swap}
+:root{color-scheme:dark;--wine:#40101b;--ink:#672234;--cream:#fff0d3;--gold:#e5c597;--script:Pinyon,"Snell Roundhand","Brush Script MT",cursive;--body:Manrope,system-ui,sans-serif}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:#310e19;font-family:var(--body);color:var(--cream)}
+[hidden]{display:none!important}
+button,a{font:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{color:inherit;cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.theatre,.keepsake{position:relative;isolation:isolate}
+.theatre{height:100vh;height:100svh;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#58212d,transparent 72%)}
+.theatre::before,.theatre::after{content:"";position:absolute;z-index:-1;top:0;width:min(34vw,540px);aspect-ratio:380/285;background:url(media/sprig.webp) left top/100% auto no-repeat;opacity:.29;mask-image:linear-gradient(145deg,#000 0%,rgba(0,0,0,.7) 22%,transparent 65%)}
+.theatre::before{left:0}.theatre::after{right:0;transform:scaleX(-1)}
+.frame{position:relative;isolation:isolate;width:min(100%,56.25vh);width:min(100%,56.25svh);height:100%;overflow:hidden;container-type:inline-size;background:#481623;}
+.still,.last,#film{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+#film,.last{opacity:0}
+.frame[data-phase=playing] #film,.frame[data-phase=ended] .last{opacity:1}
+.frame[data-phase=ended] .still{opacity:0}
+.opening{position:absolute;inset:0;background:transparent;border:0;width:100%;height:100%;padding:0}
+.opening:focus-visible{outline-offset:-5px}
+.opening span,.alternative,.audio-button{background:#350f1be3;border:0;color:#ffedcf;border-radius:100px;box-shadow:0 2px 12px #24091233;font-weight:500;line-height:1.2}
+.opening span,.alternative{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
+.opening span{bottom:max(4.5%,calc(env(safe-area-inset-bottom) + 10px));display:inline-flex;align-items:center;gap:.65em;padding:.75em 1.15em;font-size:clamp(14px,3.8cqw,17px)}
+.opening span::before{content:"✧";font-size:.93em;color:#e9c286}
+.frame[data-phase=loading] .opening span::before{animation:pulse 1.2s ease-in-out infinite alternate}
+.audio-button{position:absolute;top:max(12px,env(safe-area-inset-top));right:10px;padding:.7em 1em;font-size:14px;min-height:44px}
+.sparkles{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.inscription{position:absolute;top:var(--ink-top,12%);left:9%;width:82%;color:var(--ink);text-align:center;pointer-events:none}
+.inscription h1,.personal-note h2,.signature strong{font-family:var(--script);font-weight:400;margin:0}
+.inscription h1{font-size:clamp(28px,10.6cqw,61px);line-height:1.1;width:max-content;max-width:100%;margin-inline:auto;clip-path:inset(0 var(--ink-right,0%) 0 0)}
+.inscription p{font-size:clamp(14px,3.9cqw,19px);max-width:28ch;margin:.45em auto 0;color:#582f29;line-height:1.55;text-wrap:pretty;}
+.alternative{bottom:max(1.7%,env(safe-area-inset-bottom));display:grid;align-content:center;min-height:44px;padding:.6em 1.3em;font-size:14px;text-decoration:none}
+html{scroll-behavior:smooth}
+.return-links a,.replay{display:inline-flex;align-items:center;justify-content:center;min-height:44px;color:inherit;text-decoration:none}
+.alternative{bottom:11%}
+.keepsake{display:flex;flex-direction:column;align-items:center;position:relative;isolation:isolate;text-align:center;padding:clamp(28px,6svh,64px) 16px 14px;scroll-margin-top:0}
+
+.paper{position:relative;isolation:isolate;container-type:inline-size;display:flex;flex-direction:column;align-items:center;width:min(100%,440px);padding:0 0 clamp(146px,38vw,176px);background:#f8e3c2 url(media/stationery.webp) center/100% 100% no-repeat;color:#492d28;text-align:center;box-shadow:0 12px 30px #17080b77,0 1px 2px #16070c}
+.portrait{width:clamp(128px,40%,178px);aspect-ratio:1;position:relative;margin:8% 0 0;padding:4px;border-radius:50%;background:#c9a578;outline:1px solid #a87d51;outline-offset:3px;box-shadow:inset 0 0 0 2px #f8e3b8,0 2px 6px #73582a40}
+.portrait-link{position:absolute;inset:4px;display:block;border-radius:50%;color:#fff3dc}
+.portrait img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:50% 27%;border-radius:50%}
+.magnify{position:absolute;bottom:2%;right:3%;display:grid;place-items:center;width:22px;height:22px;background:#501824;border:1px solid #eed2a1;border-radius:50%;font:16px/1 var(--body)}
+#portrait-view{padding:0;max-width:min(90vw,540px);max-height:90svh;overflow:hidden;border:1px solid #d5b484;background:#35121b;color:#ffebca;box-shadow:0 12px 55px #18070d99}
+#portrait-view::backdrop{background:#1f0b15e8}
+#portrait-view img{width:auto;height:auto;max-width:100%;max-height:85svh;display:block;object-fit:contain}
+.photo-close{position:absolute;right:9px;top:9px;min-height:44px;padding:.4em 1em;color:#ffebca;background:#35121be6;border:1px solid #ddbd8d66;border-radius:100px;font-size:14px}
+.personal-note{width:78%;margin:7% auto 0}
+.personal-note h2{color:var(--ink);font-size:clamp(32px,9.5cqw,45px);line-height:1.1}
+.personal-note p{font-size:clamp(16px,4.35cqw,17px);line-height:1.57;margin:.7em auto 0;text-wrap:pretty}
+.signature{margin:5% 0 0}
+.signature span{display:block;font-size:clamp(14px,3.8cqw,16px);line-height:1.4}
+.signature strong{display:block;font-size:clamp(32px,9.5cqw,44px);line-height:1.05;color:var(--ink)}
+.wish-page{display:grid;grid-template-columns:100%;position:relative;isolation:isolate;width:100%;text-align:center;scroll-margin:0}
+.wish-art{grid-area:1/1;display:block;width:100%;height:auto;align-self:stretch}
+.wish-copy{position:absolute;inset:52% max(14px,env(safe-area-inset-right)) 17% max(14px,env(safe-area-inset-left));display:flex;align-items:center;justify-content:center;flex-direction:column;color:#fff4db}
+.wish-copy p{font-size:clamp(16px,3.6vw,17px);line-height:1.45;max-width:29ch;min-height:2.9em;margin:.4em 0 .7em;text-wrap:balance}
+.wish-button{border:1px solid #edcfa488;background:#3e1421d9;border-radius:100px;padding:.55em 1.15em;color:#ffebc9;min-height:44px;font-size:14px}
+.star-light{position:absolute;left:50%;top:36%;width:41%;aspect-ratio:1;transform:translate(-50%,-50%) scale(.66);pointer-events:none;opacity:0;background:radial-gradient(circle,#fffbea 0%,#ffe4a5 3%,#ffd986b3 9%,#fdb25955 28%,transparent 68%);mix-blend-mode:screen;transition:opacity 850ms,transform 1.2s}
+.star-light::before,.star-light::after{content:"";position:absolute;inset:11%;background:radial-gradient(ellipse,#fff5c8,transparent 71%);clip-path:polygon(50% 0,52% 46%,100% 50%,52% 53%,50% 100%,47% 54%,0 50%,47% 47%)}
+.star-light::after{transform:rotate(44deg) scale(.7)}
+.wish-card.lit .star-light{opacity:1;transform:translate(-50%,-50%) scale(1.16)}
+.return-links{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;position:absolute;inset:auto 0 max(5px,env(safe-area-inset-bottom));margin:0 auto;color:#fff0d4;font-size:14px}
+.replay{background:transparent;border:0;padding:0;font-size:inherit}
+.plain{background:var(--cream);padding:2rem;color:var(--ink)}
+/* Both sections sit on a single continuous field of burgundy velvet. */
+main{background:radial-gradient(ellipse 75% 30% at 50% 65%,#51202c55,transparent),#310e19}
+.frame::after{content:"";position:absolute;inset:auto 0 0;height:9%;pointer-events:none;background:linear-gradient(transparent,#310e19);z-index:1}
+.opening,.alternative,.audio-button{z-index:2}
+.keepsake{padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
+.keepsake{padding-top:clamp(12px,3svh,30px)}
+@supports (animation-timeline:view()) {
+  @media (prefers-reduced-motion:no-preference) {
+    .paper{animation:unfold-into-view linear both;animation-timeline:view();animation-range:entry 0% entry 55%}
+    @keyframes unfold-into-view{from{opacity:.76;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}
+  }
+}
+@media (max-width:560px) and (orientation:portrait){.frame{width:100%}}
+@media(prefers-reduced-motion:reduce){.star-light{transition:none}}
+
+@keyframes pulse{to{opacity:.3}}
+@keyframes write{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes appear{from{opacity:0}to{opacity:1}}
+@media(max-width:350px){.return-links{gap:7px}}
+@media(max-height:500px) and (orientation:landscape){.inscription h1{font-size:8cqw}.inscription p{font-size:3.6cqw}.opening span{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+.frame[data-inscribed] .sparkles{opacity:.68}
+@supports not (animation-timeline:view()) {
+  @media (prefers-reduced-motion:no-preference) {
+    .paper{transition:opacity .55s ease,transform .7s cubic-bezier(.2,.65,.3,1)}
+    .approaching{opacity:.76;transform:translateY(15px)}
+  }
+}
+
+.sparkles{overflow:hidden;transition:opacity .55s}
+.sparkles i{position:absolute;inset:-1.5%;pointer-events:none;background-position:center;background-size:cover;animation:mica 2.2s ease-in-out infinite alternate}
+.sparkles i:nth-child(1){background-image:url(media/dust-0.webp);animation-delay:-.36s}
+.sparkles i:nth-child(2){background-image:url(media/dust-1.webp);animation-duration:1.55s;animation-delay:-1.15s}
+.sparkles i:nth-child(3){background-image:url(media/dust-2.webp);animation-duration:1.84s;animation-delay:-2.2s}
+.sparkles i:nth-child(4){background-image:url(media/dust-3.webp);animation-duration:2.55s;animation-delay:-1.7s}
+@keyframes mica{0%{opacity:.12;transform:scale(1.025)}42%{opacity:.57}72%{opacity:.91}100%{opacity:.27;transform:scale(1)}}
+.frame[data-rest] .sparkles i{animation-play-state:paused}
+.ink-pending{visibility:hidden}
+@media (prefers-reduced-motion:reduce){.sparkles i{animation:none;opacity:.38}.sparkles{transition:none}}

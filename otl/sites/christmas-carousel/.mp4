@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#350e19">
+  <meta name="description" content="Open a velvet ribbon to find a Christmas carousel and a personal letter.">
+  <meta property="og:title" content="The Christmas Carousel">
+  <meta property="og:description" content="A Christmas card for Charlotte, with love from Emily.">
+  <meta property="og:image" content="https://christmas-carousel.jazzy-morel-1993.chatgpt.site/media/closed.webp">
+  <title>The Christmas Carousel</title>
+  <link rel="preload" as="image" href="media/closed.webp" fetchpriority="high">
+  <link rel="preload" as="font" href="media/pinyon.woff2" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="card-ribbon.css">
+  <script defer src="film-buffer.js"></script>
+  <script defer src="card-mobile.js"></script>
+</head>
+<body>
+  <main>
+    <section class="theatre" aria-label="Christmas music box">
+      <div class="frame" data-phase="closed">
+        <img class="still" src="media/closed.webp" alt="A burgundy velvet ribbon around a Christmas box with a gold winter forest." fetchpriority="high">
+        <video id="film" poster="media/closed.webp" playsinline muted preload="auto" disablepictureinpicture disableremoteplayback aria-label="The box opens into a handmade carousel with paper horses"></video>
+        <img class="last" src="media/final.webp" alt="" decoding="async">
+        <div class="sparkles" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <button id="open" class="opening" type="button" aria-label="Open your Christmas card"><span id="cue">Touch the ribbon</span></button>
+        <button class="audio-button" id="sound" hidden aria-pressed="false" aria-label="Turn sound on" type="button">Sound off</button>
+        <div class="inscription" id="greeting" tabindex="-1" hidden>
+          <h1>My dear Charlotte,</h1>
+          <p>Merry Christmas! May the year ahead bring you laughter, love, and a little wonder.</p>
+        </div>
+        <button hidden class="alternative" id="read-now" type="button">Open the letter</button>
+      </div>
+      <p class="sr" id="status" role="status" aria-live="polite"></p>
+    </section>
+    <section class="keepsake" id="letter" aria-label="Photo and Christmas letter from Emily" tabindex="-1">
+      <article class="paper">
+        <figure class="portrait" data-photo-slot>
+          <a class="portrait-link" href="media/christmas-portrait.webp" aria-label="View the full Christmas photograph">
+            <img src="media/christmas-portrait.webp" width="736" height="920" loading="lazy" decoding="async" alt="A woman holding a red Christmas ornament up to one eye, with a nutcracker in the background.">
+            <span class="magnify" aria-hidden="true">+</span>
+          </a>
+        </figure>
+        <div class="personal-note">
+          <h2>Dearest Charlotte,</h2>
+          <p>I hope there’s a song this Christmas that makes you turn up the volume, and someone at the table who makes you laugh until you cry.</p>
+          <p>I’m so glad you’re in my life.</p>
+          <div class="signature"><span>With all my love,</span><strong>Emily</strong></div>
+        </div>
+      </article>
+    </section>
+    <section class="wish-page wish-card" id="wish" aria-label="Wishing star" tabindex="-1">
+        <img class="wish-art" src="media/wishing-star.webp" width="900" height="1124" loading="lazy" decoding="async" alt="A cut-glass Christmas star suspended from a golden thread">
+        <div class="star-light" aria-hidden="true"></div>
+        <div class="wish-copy">
+          <p id="wish-message" aria-live="polite">Close your eyes, make a wish, then light the star.</p>
+          <button type="button" class="wish-button" id="light-star" aria-pressed="false">Light the star</button>
+        </div>
+      <footer class="return-links"><a href="#letter">Back to the letter</a><span aria-hidden="true">·</span><button type="button" class="replay" id="again">Open the box again</button></footer>
+    </section>
+    <dialog id="portrait-view" aria-label="Christmas photograph">
+      <button type="button" class="photo-close">Close</button>
+      <img src="media/christmas-portrait.webp" loading="lazy" width="736" height="920" alt="The full portrait with the red Christmas ornament.">
+    </dialog>
+    <noscript><article class="plain"><h1>My dear Charlotte,</h1><p>Merry Christmas! May the year ahead bring you laughter, love, and a little wonder.</p><p>With all my love, Emily</p></article></noscript>
+  </main>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6c2670f4c5aaf03',t:'MTc5NzY0MTMxNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6c2670f4c5aaf03',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
