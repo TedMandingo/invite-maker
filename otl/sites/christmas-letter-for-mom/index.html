@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e0dfe0">
+<meta name="description" content="A Christmas letter, a snowy photograph, and three little gifts for Mom.">
+<title>Merry Christmas, Mom!</title>
+<link rel="preload" href="assets/snow-start.webp" as="image" fetchpriority="high">
+<link rel="preload" href="assets/pinyon-script.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="card.js" defer></script>
+<script src="snow.js" defer></script>
+<script src="atmosphere.js" defer></script>
+<script src="scratch.js" defer></script>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<audio id="carol" src="assets/snow-waltz.m4a" preload="none" loop></audio>
+<button id="sound" class="sound" type="button" aria-label="Background music" aria-pressed="false" title="Play music"><span aria-hidden="true">♫</span></button>
+<main>
+  <section class="cover" aria-label="Christmas card for Mom">
+    <div class="scene">
+      <div class="film">
+        <video id="opening" playsinline muted preload="metadata" poster="assets/snow-start.webp" src="assets/snow-opening.mp4" aria-hidden="true"></video>
+        <img id="first-frame" src="assets/snow-start.webp" width="1080" height="1920" fetchpriority="high" alt="">
+        <img id="still" src="assets/opened.webp" alt="" hidden>
+      </div>
+      <button id="open-card" class="seal" type="button">
+        <span class="script">Blow Away</span> <span class="caps">the Snow</span>
+      </button>
+      <div id="greeting" hidden>
+        <canvas class="globe-flurry" aria-hidden="true"></canvas>
+        <h1><span class="script">Merry Christmas,</span> <span class="caps">Mom!</span></h1>
+        <button id="go-gifts" class="open-gifts" type="button">Open the Gifts</button>
+      </div>
+    </div>
+  </section>
+  <div class="snow-bow" aria-hidden="true"></div>
+  <section id="keepsake" class="keepsake" aria-labelledby="letter-title">
+    <div class="letter-spread">
+      <div class="christmas-letter">
+        <h2 id="letter-title"><span class="script">Merry Christmas,</span> <span class="caps">Mom!</span></h2>
+        <p>Christmas always brings me back to the little things you do, like saving my favorite ornament for me to hang.</p>
+        <p>I tucked a few surprises under this tree for you. I love you more with every Christmas.</p>
+      </div>
+      <figure class="locket">
+        <button class="snow-photo" id="snow-photo" type="button" aria-label="Blow the frost off the heart locket">
+          <span class="locket-face">
+            <img class="locket-portrait" src="assets/portrait.webp" width="1075" height="1423" loading="lazy" decoding="async" alt="A black-and-white portrait of two women holding hands, their foreheads touching.">
+            <span class="frost" aria-hidden="true"></span>
+          </span>
+          <img class="locket-frame" src="assets/winter-locket.webp" width="864" height="864" loading="lazy" alt="">
+          <canvas class="locket-wind" aria-hidden="true"></canvas>
+        </button>
+        <figcaption>
+          <span class="script">I love you, Mom.</span>
+          <span class="photo-prompt">Tap the heart to blow away the frost</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+  <section id="gifts" class="gifts" aria-labelledby="gifts-title">
+    <div class="gift-layout">
+      <header class="gift-heading">
+        <h2 id="gifts-title" tabindex="-1"><span class="script">Christmas</span> <span class="caps">gifts for you</span></h2>
+        <p>Touch a box to open your gift.</p>
+      </header>
+      <div class="gift-tree">
+        <img src="assets/gift-tree.webp" width="1122" height="1402" alt="A Christmas tree made of ivory boxes wrapped in burgundy ribbon.">
+        <button class="gift" type="button" data-wish="warmth" aria-haspopup="dialog" aria-label="Open your Christmas note"><span>A Little Note</span></button>
+        <button class="gift" type="button" data-wish="voucher" aria-haspopup="dialog" aria-label="Open your espresso machine gift certificate"><span class="voucher-tag"><img src="assets/espresso-machine.webp" alt="" decoding="async"><b>Gift Certificate</b></span></button>
+        <button class="gift final-gift" id="big-present" type="button" aria-haspopup="dialog" aria-controls="homecoming" aria-label="Open the biggest present"><span class="final-tag"><small>For Mom</small>Open me last</span></button>
+      </div>
+    </div>
+  </section>
+</main>
+<dialog id="wish" aria-labelledby="gift-kind">
+  <form method="dialog"><button class="close" aria-label="Close wish" autofocus>×</button></form>
+  <article class="ticket">
+    <h2 id="gift-kind" class="caps">Christmas gift voucher</h2>
+    <div class="coffee-feature" hidden>
+      <img src="assets/espresso-machine.webp" alt="A burgundy espresso machine with a steam wand and an ivory espresso cup." width="450" height="450" decoding="async">
+      <h3 id="coffee-title" class="script">Espresso Machine</h3>
+    </div>
+    <div class="scratch-field">
+      <div class="prize">
+        <h3 id="wish-title" class="script"></h3>
+        <p id="wish-text"></p>
+        <div id="certificate" hidden>
+          <p class="gift-code-label caps">Gift code</p>
+          <code id="gift-code">DEMO-4827-1964</code>
+          <p class="sample-note">Sample certificate · No cash value</p>
+        </div>
+      </div>
+      <canvas id="foil" aria-label="Scratch the silver panel to reveal your gift"></canvas>
+    </div>
+    <div class="ticket-stub"><span>For Mom</span><span>With love</span></div>
+  </article>
+  <p id="scratch-help">Rub away the silver to unwrap your gift.</p>
+  <button type="button" id="reveal-gift">Reveal gift</button>
+  <div class="certificate-actions" hidden>
+    <button id="copy-code" type="button">Copy code</button>
+    <a class="save-voucher" href="assets/espresso-machine-certificate.png" download="Espresso Machine Gift Certificate — Demo.png">Save certificate</a>
+    <p id="copy-status" role="status"></p>
+  </div>
+</dialog>
+<dialog id="homecoming" aria-labelledby="arrival-title" aria-describedby="arrival-note">
+  <form method="dialog"><button class="close" aria-label="Close surprise" autofocus>×</button></form>
+  <div class="pop-scene" role="img" aria-label="A smiling paper figure with a suitcase pops out of the Christmas present.">
+    <div class="pop-parcel">
+      <img class="parcel-base" src="assets/present-base.webp" width="760" height="210" alt="" fetchpriority="low">
+      <div class="traveler-slot"><img class="traveler" src="assets/coming-home.webp" width="448" height="672" alt="" fetchpriority="low"></div>
+      <img class="parcel-lid" src="assets/present-lid.webp" width="760" height="144" alt="" fetchpriority="low">
+    </div>
+  </div>
+  <div class="arrival-letter">
+    <h2 id="arrival-title" class="script">I’m coming home, Mom!</h2>
+    <p id="arrival-note">Save me a seat at Christmas dinner. This year, I get to hug you in person.</p>
+  </div>
+</dialog>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#edeef0">
+  <meta name="description" content="Untie a velvet ribbon and open a Christmas album of family photographs, letters and gifts.">
+  <title>The Christmas Album</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23152231'/%3E%3Cpath d='m16 4 2.4 9.6L28 16l-9.6 2.4L16 28l-2.4-9.6L4 16l9.6-2.4Z' fill='%23ddc18a'/%3E%3C/svg%3E">
+  <link rel="preload" href="assets/wrapped.webp" as="image" fetchpriority="high">
+  <link rel="preload" href="assets/pinyon.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="album.css">
+  <script defer src="album.js"></script>
+  <script defer src="winter.js"></script>
+</head>
+<body>
+<canvas id="snowfall" aria-hidden="true"></canvas>
+<main>
+  <section class="cover" id="cover" data-phase="wrapped" aria-labelledby="album-name">
+    <h1 class="cover-title" id="album-name"><span>The</span> Christmas<br> Album</h1>
+    <div class="cover-mark" aria-hidden="true"><div class="postmark"><span>FAMILY POST</span><b>25</b><span>DECEMBER</span></div><i class="waves"></i></div>
+    <div class="film">
+      <img class="still" src="assets/wrapped.webp" width="1080" height="1920" alt="A parcel in illustrated Christmas paper tied with a burgundy velvet ribbon.">
+      <video id="film" playsinline webkit-playsinline preload="metadata" src="assets/opening.mp4" poster="assets/wrapped.webp" aria-label="The velvet ribbon unties and a photograph appears beneath the tissue paper of a Christmas album."></video>
+      <img class="open-photo" src="assets/album.webp" width="1080" height="1920" alt="A black-and-white family photograph held by four corners on an embossed album page." hidden>
+      <button id="unwrap" class="gift-tag">
+        <span class="tag-name">For our family</span><span class="tag-action">Untie the ribbon</span>
+      </button>
+      <button id="skip" class="small-control" hidden>Skip film</button>
+      <div class="dedication" hidden>
+        <p class="hand">Merry Christmas, Mom</p>
+        <a href="#album" class="turn">Turn the page</a>
+      </div>
+    </div>
+    <button id="replay" class="replay small-control" hidden>Replay film</button>
+    <a href="#album" class="letters-link">Read the letters</a>
+  </section>
+  <button id="sound" class="sound" type="button" aria-label="Turn sound on" aria-pressed="false">
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3z"/><g class="muted"><path d="m16 9 5 6m0-6-5 6"/></g><g class="playing"><path d="M15 8c2.6 2 2.6 6 0 8m3-11c4 3.5 4 10.5 0 14"/></g></svg>
+  </button>
+  <audio id="music" preload="none" src="assets/snow-waltz.m4a" loop></audio>
+  <section class="collection" id="album" aria-labelledby="post-title">
+    <div class="ribbon" aria-hidden="true"></div>
+    <header class="collection-heading">
+      <p class="letterline">A letter to Mom</p>
+      <h2 id="post-title"><span>Christmas</span> Post</h2>
+      <p class="letter">I found the little girl in these photographs long before I knew her as my mom. I’d know that laugh anywhere. Merry Christmas, Mom.</p>
+      <p class="instruction">Brush the frost off a stamp to open a Christmas wish.</p>
+    </header>
+    <div class="stamps">
+      <button class="stamp-button" data-memory="baking" aria-haspopup="dialog">
+        <span class="stamp"><span class="etched"><span class="post-name">Christmas Post</span><span class="stamp-picture"><img src="assets/baking.webp" width="559" height="699" loading="lazy" alt="Mom as a little girl, baking Christmas biscuits with her mother."><canvas class="frost" width="320" height="400" aria-hidden="true"></canvas></span><span class="stamp-caption">Ginger stars</span><span class="stamp-date">Christmas · 1952</span></span></span>
+      </button>
+      <button class="stamp-button" data-memory="train" aria-haspopup="dialog">
+        <span class="stamp"><span class="etched"><span class="post-name">Christmas Post</span><span class="stamp-picture"><img src="assets/train.webp" width="559" height="699" loading="lazy" alt="Young Mom waves from a snowy railway platform."><canvas class="frost" width="320" height="400" aria-hidden="true"></canvas></span><span class="stamp-caption">The winter train</span><span class="stamp-date">Christmas · 1971</span></span></span>
+      </button>
+      <button class="stamp-button" data-memory="concert" aria-haspopup="dialog">
+        <span class="stamp"><span class="etched"><span class="post-name">Christmas Post</span><span class="stamp-picture"><img src="assets/concert.webp" width="559" height="699" loading="lazy" alt="Mom and her daughter sharing a programme at a Christmas concert."><canvas class="frost" width="320" height="400" aria-hidden="true"></canvas></span><span class="stamp-caption">Before the curtain</span><span class="stamp-date">Christmas · 1984</span></span></span>
+      </button>
+    </div>
+    <section class="tree-room" id="tree" aria-labelledby="tree-title">
+      <picture class="winter-plate">
+        <source media="(max-width: 680px)" srcset="assets/winter-page.webp">
+        <img src="assets/winter-spread.webp" alt="A hand-coloured winter scene with a snowy fir, a gold star and a fawn beside a winding path." loading="lazy" width="1672" height="941">
+      </picture>
+      <div class="tree-copy">
+        <h2 id="tree-title"><span class="hand">Under the</span><span class="tree-title-line">Christmas Tree</span></h2>
+        <p>Choose a present to open, Mom.</p>
+      </div>
+        <div class="parcels">
+          <button class="parcel" data-parcel="baking" aria-haspopup="dialog" aria-label="Open your gingerbread tin"><i class="gift-shape" aria-hidden="true"><i class="gift-light">✦</i><img class="box-base" src="assets/printed-baking.webp" alt=""><img class="box-lid" src="assets/printed-baking.webp" alt=""></i><span>Gingerbread tin</span></button>
+          <button class="parcel" data-parcel="train" aria-haspopup="dialog" aria-label="Open your train tickets"><i class="gift-shape" aria-hidden="true"><i class="gift-light">✦</i><img class="box-base" src="assets/printed-train.webp" alt=""><img class="box-lid" src="assets/printed-train.webp" alt=""></i><span>Train tickets</span></button>
+          <button class="parcel" data-parcel="concert" aria-haspopup="dialog" aria-label="Open your concert tickets"><i class="gift-shape" aria-hidden="true"><i class="gift-light">✦</i><img class="box-base" src="assets/printed-concert.webp" alt=""><img class="box-lid" src="assets/printed-concert.webp" alt=""></i><span>Concert tickets</span></button>
+        </div>
+    </section>
+    <section id="last-letter" class="last-letter" aria-labelledby="last-title">
+      <h2 id="last-title" class="hand">One last letter</h2>
+      <div class="letter-pocket">
+        <div id="envelope" class="envelope">
+          <button id="break-seal" type="button" aria-expanded="false" aria-controls="final-note">
+            <span class="envelope-art" aria-hidden="true">
+              <img class="printed-pocket" src="assets/christmas-envelope.webp" width="1090" height="642" loading="lazy" alt="">
+              <span class="printed-flap"></span>
+            </span>
+            <span class="open-instruction">Break the seal</span>
+          </button>
+        </div>
+        <article id="final-note" class="final-note" aria-labelledby="note-title" hidden>
+          <div class="note-copy">
+            <p class="letterline">Christmas Day</p>
+            <h3 class="hand" id="note-title" tabindex="-1">My dear Mom,</h3>
+            <p>I always thought our Christmas albums began with me. Then I found you on that kitchen stool, flour on your sleeve. I know that look. It’s the one you gave me years later when we ate the crooked biscuits before anyone could count them.</p>
+            <p>For years, you were the one behind the camera. Next Christmas, I want a photograph with both of us in it. We can set the timer on a stack of books and run back to the sofa. I hope it catches us laughing.</p>
+            <p>Merry Christmas, Mom. I’m so glad I get to be your daughter.</p>
+            <p class="hand signed">With all my love</p>
+          </div>
+          <div class="note-keepsake">
+            <a class="poster-preview" href="assets/christmas-poster.jpg" download="Our-Christmas-album.jpg" aria-label="Download the Christmas album poster">
+              <img src="assets/poster-preview.webp" width="336" height="475" loading="lazy" alt="A keepsake print of our family portrait and the three Christmas stamps.">
+            </a>
+            <a class="save" href="assets/christmas-poster.jpg" download="Our-Christmas-album.jpg">Save our Christmas poster</a>
+          </div>
+          <button id="fold-letter" class="letter-link" type="button">Fold the letter</button>
+        </article>
+      </div>
+      <div class="postmark-progress">
+        <p id="postmarks" role="status">0 of 3 postmarks collected</p>
+        <button id="next-stamp" class="letter-link" type="button">Find the first stamp</button>
+      </div>
+    </section>
+  </section>
+</main>
+<dialog id="letter" aria-labelledby="memory-title">
+  <div class="postcard">
+    <form method="dialog"><button class="close" aria-label="Close letter" autofocus>×</button></form>
+    <div class="postcard-photo"><img id="memory-photo" alt=""><span id="photo-caption" class="hand"></span></div>
+    <div class="message">
+      <p id="post-date" class="letterline"></p>
+      <h2 id="memory-title"></h2>
+      <p id="memory-letter"></p>
+      <button id="find-gift" class="ink-button">Find your parcel under the tree</button>
+      <div id="gift" class="gift" hidden>
+        <a id="save" class="save" download>Save your keepsake</a>
+
+      </div>
+      <button id="read-last" class="save read-last" hidden>Read the last letter</button>
+    </div>
+  </div>
+</dialog>
+</body>
+</html>

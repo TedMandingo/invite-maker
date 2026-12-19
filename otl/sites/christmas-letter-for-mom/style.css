@@ -1,0 +1,386 @@
+@font-face {
+  font-family: Pinyon;
+  src: url("assets/pinyon-script.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: Cormorant;
+  src: url("assets/cormorant-garamond.ttf") format("truetype");
+  font-weight: 300 700;
+  font-display: swap;
+}
+:root {
+  color-scheme: light;
+  font-family: Cormorant, Georgia, serif;
+  color: #551923;
+  background: #fae9dd;
+}
+* { box-sizing: border-box; }
+body, h1, h2, p { margin: 0; }
+[hidden] { display: none !important; }
+button { color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+#snow { position: fixed; z-index: 4; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.script { display: block; font-family: Pinyon, cursive; font-weight: 400; }
+.caps { display: block; font-weight: 600; text-transform: uppercase; letter-spacing: .21em; text-indent: .21em; }
+.cover {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  background: #c9c7c7 url("assets/snowfield.webp") center / cover;
+}
+.scene {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(100%, 56.25vh);
+  width: min(100%, 56.25svh);
+  aspect-ratio: 9 / 16;
+  container-type: inline-size;
+}
+.film, .film > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.film > * { display: block; object-fit: contain; }
+@media (aspect-ratio > 9/16) {
+  .film { mask-image: linear-gradient(to right, transparent, black 7%, black 93%, transparent); }
+}
+@media (aspect-ratio < 9/16) {
+  .film { mask-image: linear-gradient(to bottom, transparent, black 9%); }
+}
+.seal, .open-gifts { position: absolute; left: 50%; transform: translate(-50%, -50%); }
+.seal {
+  top: 39%;
+  background: #f8ebd6;
+  border: 1px solid #a48655;
+  border-radius: 50%;
+  width: 48%;
+  aspect-ratio: 2.35;
+  padding: .6em .3em .3em;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  font-size: 4cqw;
+}
+.seal::before { content: ""; position: absolute; inset: 3px; border: 1px solid #b99e74; border-radius: inherit; pointer-events: none; }
+.seal .script { font-size: 7.9cqw; line-height: 1.03; }
+.seal .caps { font-size: max(.7rem, 2.75cqw); line-height: 1.15; }
+.seal:hover { background: #fff5e4; }
+#greeting { position: absolute; inset: 0; pointer-events: none; }
+#greeting .open-gifts { pointer-events: auto; }
+#greeting h1 {
+  position: absolute;
+  top: 57.2%;
+  left: 10%;
+  width: 80%;
+  text-align: center;
+  line-height: 1;
+  color: #581725;
+}
+#greeting h1 .script { font-size: 10.2cqw; white-space: nowrap; }
+#greeting h1 .caps { font-size: 4.3cqw; margin-top: .14em; }
+.open-gifts {
+  top: 90%;
+  white-space: nowrap;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: #ffedcf;
+  text-transform: uppercase;
+  letter-spacing: .16em;
+  padding: .35em .7em;
+  font-size: max(.875rem, 3.8cqw);
+  font-weight: 600;
+}
+.open-gifts::after { content: ""; width: 54%; height: 1px; background: #d1ae7b; display: block; margin: .4em auto 0; }
+.open-gifts:hover::after { width: 74%; }
+.gifts { min-height: 100vh; min-height: 100dvh; display: grid; align-content: center; background: #fae9dd; }
+.gift-layout {
+  display: grid; grid-template-columns: minmax(12rem, .8fr) minmax(0, 1.2fr);
+  width: min(100%, 63rem); margin: auto; align-items: center;
+}
+.gift-heading { text-align: center; padding: 1rem; }
+.gift-heading h2 { font-size: clamp(3.8rem, 7vw, 6.8rem); line-height: .94; }
+.gift-heading h2 .caps { font-size: 1.05rem; margin: .55rem 0 0; }
+.gift-heading p { font-size: 1.2rem; margin-top: 1.1rem; }
+.gift-tree { position: relative; width: min(100%, 77dvh); margin-inline: auto; container-type: inline-size; }
+.gift-tree > img { display: block; width: 100%; height: auto; mix-blend-mode: multiply; }
+.gift-tree { isolation: isolate; }
+.gift-tree > img { mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent), linear-gradient(to bottom, transparent, black 2%, black 94%, transparent); mask-composite: intersect; }
+.gift { position: absolute; display: grid; place-items: center; border: 0; padding: 0; background: transparent; }
+.gift span { font-size: max(.875rem, 3.35cqw); text-transform: uppercase; font-weight: 600; letter-spacing: .11em; border-bottom: 1px solid #90664e; padding-bottom: .18em; }
+.gift:hover span, .gift.unwrapped span { color: #7d2733; border-color: currentColor; }
+.gift[data-wish="warmth"] { left: 35%; top: 12%; width: 28%; height: 17%; }
+.gift[data-wish="voucher"] { left: 19%; top: 43%; width: 30%; height: 15%; }
+.final-gift { left: 52%; top: 61%; width: 36.5%; height: 20.5%; }
+.keepsake {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: min(90dvh, 46rem);
+  margin-top: -1.7rem;
+  padding: clamp(3.5rem, 7vw, 6rem) 1.25rem clamp(3rem, 6vw, 5.5rem);
+  overflow: clip;
+}
+.keepsake::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent 63%, #fae9dd 99%), #f5e7d4 url("assets/christmas-paper.webp") center / 100% 100% no-repeat;
+  mask: url("assets/paper-edge.png") top / 100% 2rem no-repeat,
+        linear-gradient(black,black) bottom / 100% calc(100% - 2rem + 1px) no-repeat;
+}
+.letter-spread {
+  display: grid;
+  grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr);
+  align-items: center;
+  gap: clamp(1rem, 4vw, 4rem);
+  width: min(100%, 53rem);
+}
+.christmas-letter { color: #581926; max-width: 23rem; }
+.christmas-letter h2 { font-size: clamp(2.7rem, 6vw, 4.5rem); line-height: 1.14; }
+.christmas-letter p { font-size: clamp(1.2rem, 2vw, 1.43rem); line-height: 1.38; margin-top: .7em; }
+.locket { width: min(100%, 27rem); margin: 0; justify-self: center; text-align: center; }
+.snow-photo {
+  position: relative; display: block; width: 100%; aspect-ratio: 1;
+  padding: 0; border: 0; background: transparent; isolation: isolate;
+}
+.locket-face {
+  position: absolute; inset: 0;
+  clip-path: polygon(50% 37%, 44% 33.6%, 37% 31.8%, 31% 32%, 24.5% 34.8%, 20% 39.4%, 17.3% 45.8%, 17.2% 54.6%, 20.2% 62.5%, 25% 69.3%, 35% 80.7%, 49.8% 92.4%, 64.8% 80%, 74% 70%, 79.6% 61%, 82% 53%, 82% 46%, 79% 39.8%, 74% 34.6%, 68.4% 32%, 62.3% 31.7%, 55% 34%);
+}
+.locket-portrait, .frost {
+  position: absolute; left: 16%; top: 31%; width: 67%; height: 63%;
+}
+.locket-portrait { display: block; object-fit: cover; object-position: center 42%; }
+.frost {
+  background: #d3dae0 url("assets/frost-glass.webp") center / cover;
+  opacity: .975;
+}
+.locket-frame {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+  mask-image: linear-gradient(transparent, black 4.5%);
+}
+.locket-wind { position: absolute; left: -40%; top: -38%; width: 180%; height: 166%; pointer-events: none; }
+.snow-photo.cleared .frost { visibility: hidden; }
+.locket figcaption .script { color: #662133; font-size: clamp(2.15rem, 3.8vw, 3rem); line-height: 1.1; }
+.photo-prompt { display: block; font-size: 1.02rem; margin-top: .2rem; }
+.locket:has(.cleared) .photo-prompt { visibility: hidden; }
+.gifts { position: relative; padding-block: clamp(3rem, 5vw, 5rem) 1rem; }
+.gifts::before {
+  content: ""; position: absolute; z-index: 1; left: 0; top: 0; width: 100%;
+  height: clamp(3.8rem, 10.5vw, 8.5rem); transform: translateY(-46%);
+  pointer-events: none;
+  background: url("assets/silk-ribbon.webp") center / max(100%, 34rem) 100% no-repeat;
+}
+@media (max-width: 650px) {
+  .letter-spread { grid-template-columns: 1fr; justify-items: center; gap: .5rem; }
+  .christmas-letter { max-width: 32ch; text-align: center; }
+  .locket { width: min(100%, 22rem); }
+}
+dialog {
+  width: min(28rem, calc(100% - 2rem)); padding: 3.1rem 2rem 2.2rem;
+  text-align: center; border: 1px solid #ad8a61;
+  outline: 1px solid #c7a77a; outline-offset: -7px; color: #5a1a29; background: #fff5e6;
+}
+dialog::backdrop { background: rgb(55 28 28 / .36); }
+dialog .caps { font-size: .875rem; }
+#wish-text { font-size: 1.3rem; line-height: 1.33; }
+.close { position: absolute; top: .45rem; right: .5rem; min-width: 44px; min-height: 44px; border: 0; background: transparent; font-size: 1.6rem; }
+.close:focus { outline: none; }
+.close:focus-visible { border-radius: 50%; background-color: #ead6bc; color: #551923; }
+@media (forced-colors: active) {
+  .close:focus-visible { outline: 2px solid Highlight; }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .gift-layout { grid-template-columns: 1fr; }
+  .gifts { align-content: start; }
+  .gift-heading { padding: .9rem .8rem .6rem; }
+  .gift-heading h2 { font-size: clamp(3.2rem, 8dvh, 4.5rem); }
+  .gift-heading p { margin-top: .6rem; }
+  .gift-tree { width: min(100%, 60dvh); }
+}
+
+.ticket {
+  background: #fff7ea;
+  padding: 2.2rem 1rem 1rem;
+  border: 1px solid #ae8b5c;
+}
+.ticket h2 { font: 600 .89rem/1.35 Cormorant, Georgia, serif; margin: 0 0 1rem; letter-spacing: .15em; }
+.ticket-stub {
+  display: flex; justify-content: space-between;
+  margin-top: 1.5rem; padding: .8rem .2rem 0;
+  border-top: 1px dashed #ac8c68;
+  font-family: Pinyon, cursive; font-size: 1.6rem;
+}
+.save-voucher { display: inline-flex; align-items: center; min-height: 44px; color: inherit; margin-top: .55rem; text-underline-offset: .22em; font-size: 1.15rem; }
+dialog#wish { padding: 3.1rem 1rem .7rem; }
+.sound {
+  position: fixed; z-index: 6; top: max(.7rem, env(safe-area-inset-top)); right: max(.7rem, env(safe-area-inset-right));
+  width: 44px; height: 44px; border-radius: 50%; border: 1px solid #ac9273;
+  background: #f9f2e7; color: #662036; font: 1.25rem/1 Georgia, serif;
+}
+.sound[aria-pressed="false"]::after { content: ""; position: absolute; height: 1px; width: 21px; left: 10px; top: 21px; background: currentColor; transform: rotate(-47deg); }
+.globe-flurry { position: absolute; left: 25.9%; top: 28.25%; width: 46.7%; height: 25.8%; border-radius: 50%; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  #greeting .script { animation: ink-reveal 1.25s .55s both; }
+  #greeting .caps { animation: soft-rise .8s 1.25s both; }
+  #go-gifts { animation: gold-ink .7s 1.8s both; }
+  .awaiting { opacity: 0; }
+  .arriving { animation: soft-rise .8s ease-out both; }
+  dialog[open] { animation: soft-rise .28s ease-out both; }
+  .seal { animation: gold-ink .8s ease-out both; }
+}
+@keyframes ink-reveal {
+  from { opacity: 0; clip-path: inset(-30% 100% -30% -8%); }
+  to { opacity: 1; clip-path: inset(-30% -8% -30% -8%); }
+}
+@keyframes soft-rise { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+@keyframes gold-ink { from { opacity: 0; } to { opacity: 1; } }
+/* A printed product voucher on the front of the middle present. */
+.gift .voucher-tag {
+  position: absolute; inset: 5%;
+  padding: .15rem .24rem .25rem;
+  border: 1px solid #a98258; outline: 1px solid #c6ad86; outline-offset: -3px;
+  background: #fbefdb;
+  display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: .04rem;
+  justify-items: center; align-items: center;
+}
+.voucher-tag img { min-height: 0; display: block; width: 95%; height: 100%; object-fit: contain; }
+.voucher-tag b { max-width: 100%; font-weight: 600; font-size: clamp(.6rem, 2.55cqw, 1.02rem); line-height: 1.08; letter-spacing: .015em; }
+.scratch-field { position: relative; isolation: isolate; }
+.prize {
+  min-height: 9rem; display: grid; align-content: center; gap: .4rem; padding: .8rem .45rem;
+}
+.prize h3 { font-size: clamp(2.35rem, 8vw, 3.3rem); line-height: 1.07; margin: 0; }
+.prize #wish-text { font-size: 1.13rem; }
+#foil { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+#scratch-help { margin: .7rem auto .45rem; font-size: 1.02rem; }
+#reveal-gift { min-height: 44px; padding: .3rem .7rem; border: 0; background: transparent; text-decoration: underline; text-underline-offset: .2em; }
+.ticket-stub { margin-top: .85rem; }
+
+#reveal-gift:not(:focus-visible) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+#certificate { margin-top: .5rem; }
+.gift-code-label { font-size: .8rem; }
+#gift-code { display: inline-block; padding: .32em 0; font: 500 1.05rem/1.25 ui-monospace, monospace; letter-spacing: .045em; user-select: all; }
+.sample-note { font-size: .91rem; font-style: italic; }
+.certificate-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 1.15rem; margin-top: .45rem; }
+.certificate-actions .save-voucher { margin: 0; }
+#copy-code { min-height: 44px; border: 0; background: transparent; padding: 0 .25rem; font-size: 1.15rem; text-decoration: underline; text-underline-offset: .22em; }
+#copy-status:not(:empty) { width: 100%; font-size: 1rem; }
+
+.gift .final-tag {
+  position: relative;
+  display: grid;
+  place-content: center;
+  gap: .06em;
+  width: 89%;
+  padding: .47em .2em .58em;
+  border: 1px solid #d6b78c;
+  outline: 1px solid #b99b72;
+  outline-offset: -4px;
+  background: #651b2a;
+  color: #fff2d9;
+  transform: rotate(-4deg);
+  font-size: clamp(.81rem, 3.35cqw, 1.26rem);
+  letter-spacing: .07em;
+  line-height: 1.1;
+}
+.final-tag small {
+  font: 400 1.6em/1.1 Pinyon, cursive;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.final-gift:hover .final-tag, .final-gift.unwrapped .final-tag { background: #762135; color: #fff2d9; border-color: #cfad7c; }
+#homecoming {
+  padding: 2.5rem 1.2rem 1.7rem;
+  background: #f9efdf url("assets/christmas-paper.webp") center / 100% 100%;
+  max-height: calc(100dvh - 1.25rem);
+  overflow-y: auto;
+}
+#homecoming .close { z-index: 2; }
+.pop-scene {
+  position: relative;
+  width: min(100%, 20rem, 46dvh);
+  margin-inline: auto;
+  aspect-ratio: 1;
+}
+.pop-parcel {
+  position: absolute;
+  width: 74%;
+  bottom: 1%;
+  left: 13%;
+  transform: translateY(-82%);
+}
+.parcel-base { display: block; width: 100%; height: auto; }
+.traveler-slot {
+  position: absolute;
+  width: 100%; height: 344%; left: 0; bottom: 78%;
+  overflow: hidden;
+}
+.traveler {
+  display: block; width: 100%; height: 100%; object-fit: contain;
+  transform-origin: bottom center;
+  transform: translateY(107%);
+}
+.parcel-lid {
+  position: absolute; width: 103%; height: auto; left: -1.5%; bottom: 74%;
+  transform-origin: 22% 80%;
+}
+.arrival-letter { opacity: 0; }
+.arrival-letter h2 { font-size: clamp(2.05rem, 6vw, 3.05rem); margin: .35em 0 .22em; line-height: 1.12; }
+.arrival-letter p { font-size: 1.19rem; line-height: 1.3; margin: 0 auto; max-width: 28ch; }
+.unfolded .pop-parcel { transform: none; }
+.unfolded .parcel-lid { opacity: 0; }
+.unfolded .traveler { transform: translateY(4%); }
+.unfolded .arrival-letter { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .unfolded .pop-parcel { animation: parcel-settle 1.35s cubic-bezier(.25,.7,.2,1) both; }
+  .unfolded .parcel-lid { animation: lid-lift 1.05s .18s ease-in-out both; }
+  .unfolded .traveler { animation: traveler-rise 1.35s .64s cubic-bezier(.2,.78,.22,1) both; }
+  .unfolded .arrival-letter { animation: soft-rise .8s 1.38s both; }
+}
+@keyframes parcel-settle {
+  0%,20% { transform: translateY(-82%); }
+  100% { transform: none; }
+}
+@keyframes lid-lift {
+  0% { transform: none; opacity: 1; }
+  18% { transform: rotate(2deg); opacity: 1; }
+  50% { transform: translate(-6%, -80%) rotate(-15deg); opacity: 1; }
+  100% { transform: translate(-26%, -158%) rotate(-32deg); opacity: 0; }
+}
+@keyframes traveler-rise {
+  0% { transform: translateY(107%) rotate(4deg); }
+  72% { transform: translateY(0) rotate(-2deg); }
+  100% { transform: translateY(4%); }
+}
+.snow-bow { position: relative; z-index: 2; height: 0; pointer-events: none; }
+.snow-bow::before {
+  content: ""; position: absolute; left: 0; top: -.95rem; width: 100%;
+  height: clamp(3.7rem, 8vw, 5.8rem); transform: translateY(-38%);
+  background: url("assets/silk-ribbon.webp") center / max(100%, 33rem) 100% no-repeat;
+}
+.christmas-letter h2 .script { font-size: clamp(2.65rem, 5.4vw, 3.75rem); line-height: 1; }
+.christmas-letter h2 .caps { font-size: 1.05rem; margin-block: .35rem 1rem; }
+.ticket {
+  background: #fff7ea url("assets/christmas-paper.webp") center / 100% 100%;
+}
+.coffee-certificate .ticket { padding: 1.4rem .8rem .8rem; }
+.coffee-certificate .ticket h2 { margin-bottom: .35rem; }
+.coffee-feature img { width: 82%; height: clamp(6rem, 21dvh, 12rem); display: block; object-fit: contain; margin: .3rem auto; }
+.coffee-feature h3 { margin: .12em 0 .28em; font-size: clamp(2.3rem, 7vw, 3.25rem); line-height: 1; }
+.coffee-certificate .prize { min-height: 5.6rem; padding: .2rem; }
+.coffee-certificate #certificate { margin: 0; }
+@media (max-height: 580px) { .coffee-feature img { height: 5.2rem; } }
