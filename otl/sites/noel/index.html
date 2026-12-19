@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Merry Christmas</title>
+<meta name="description" content="Shake your phone to open your Christmas card.">
+<meta property="og:title" content="Merry Christmas">
+<meta property="og:description" content="Shake your phone to open your Christmas card.">
+<meta property="og:image" content="assets/first.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2a0508">
+<link rel="preload" href="fonts/pinyon.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="media/first.jpg" as="image">
+<style>
+@font-face{font-family:"Pinyon Script";src:url(fonts/pinyon.woff2) format("woff2");font-display:block}
+@font-face{font-family:"Manrope";src:url(fonts/manrope.woff2) format("woff2");font-weight:200 800;font-display:swap}
+:root{
+  --velvet:#2a0508;
+  --gold:#f2d79b;
+  --gold-deep:#c99a4b;
+  --cream:#f8ecd3;
+  --ink-shadow:rgba(40,0,4,.75);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--velvet);overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+body{font-family:Manrope,system-ui,sans-serif;color:var(--cream);-webkit-user-select:none;user-select:none;touch-action:manipulation}
+
+/* the film box: covers the screen exactly like the video does, so text can sit on the sign */
+.frame{position:fixed;left:50%;top:50%;
+  width:max(100vw, 100svh*9/16);height:max(100svh, 100vw*16/9);
+  transform:translate(-50%,-50%);container-type:size;overflow:hidden}
+.frame video,.frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.frame video{opacity:0}
+.frame.is-playing video{opacity:1}
+#still-last{opacity:0;transition:opacity .25s linear}
+.frame.is-ended #still-last{opacity:1}
+
+/* intro */
+.intro{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;
+  padding:calc(env(safe-area-inset-top) + 4svh) 6vw calc(env(safe-area-inset-bottom) + 4.5svh);
+  transition:opacity .9s ease;z-index:3}
+.intro::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(30,2,5,.72) 0%,rgba(30,2,5,0) 24%,rgba(30,2,5,0) 80%,rgba(30,2,5,.78) 100%)}
+.intro.is-gone{opacity:0;pointer-events:none}
+.title{font-family:"Pinyon Script",cursive;font-weight:400;color:var(--gold);
+  font-size:min(14vw,7.4svh);line-height:1.1;white-space:nowrap;text-align:center;letter-spacing:.005em;
+  text-shadow:0 .03em .12em var(--ink-shadow),0 0 .5em rgba(255,200,120,.25);padding:0 .25em}
+.title span{display:inline-block;padding:.3em .45em;margin:-.3em -.45em}
+.title span+span{margin-left:-.33em}
+
+.hint{display:flex;flex-direction:column;align-items:center;gap:1.3svh;text-align:center}
+.hint p{font-size:15px;font-weight:500;letter-spacing:.04em;color:var(--cream);text-shadow:0 1px 8px var(--ink-shadow);min-height:1.4em}
+.phone{width:22px;height:36px;color:var(--gold);animation:wiggle 2.4s ease-in-out infinite;transform-origin:50% 80%}
+@keyframes wiggle{0%,58%,100%{transform:rotate(0)}64%{transform:rotate(-14deg)}72%{transform:rotate(12deg)}80%{transform:rotate(-8deg)}88%{transform:rotate(4deg)}}
+.hint p.alt{font-size:12.5px;font-weight:400;opacity:.75;margin-top:-.6svh;min-height:1.2em}
+.bar{width:96px;height:1px;background:rgba(242,215,155,.25);overflow:hidden;transition:opacity .6s}
+.bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
+.bar.is-done{opacity:0}
+
+/* the message rides on the sign while the camera moves in */
+.track{position:absolute;inset:0;pointer-events:none;will-change:transform;visibility:hidden}
+.track.is-on{visibility:visible}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;transition:opacity 1.2s ease}
+#snow.is-gone{opacity:0}
+/* the message on the sign */
+.card{position:absolute;left:16.5%;right:16.5%;top:35%;height:37%;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  gap:2.6cqw;pointer-events:none}
+.script{font-family:"Pinyon Script",cursive;color:var(--gold);line-height:1.05;white-space:nowrap;
+  text-shadow:0 .04em .1em var(--ink-shadow);
+  -webkit-mask-image:linear-gradient(90deg,#000 0 33%,transparent 37% 100%);mask-image:linear-gradient(90deg,#000 0 33%,transparent 37% 100%);
+  -webkit-mask-size:300% 100%;mask-size:300% 100%;
+  -webkit-mask-position:100% 0;mask-position:100% 0;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+  padding:.35em .55em;margin:-.35em -.55em}
+.to{font-size:8.6cqw}
+.from{font-size:7.2cqw;margin-top:calc(.6cqw - .35em)}
+.wish{font-family:Manrope,sans-serif;font-weight:400;font-size:3.75cqw;line-height:1.62;letter-spacing:.01em;
+  color:var(--cream);max-width:60cqw;text-wrap:balance;text-shadow:0 1px 3px var(--ink-shadow)}
+.wish span{opacity:0;filter:blur(3px);transition:opacity .9s ease,filter .9s ease}
+.wish span.on{opacity:1;filter:blur(0)}
+
+.again{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 3svh);transform:translateX(-50%);z-index:4;
+  font:500 13px Manrope,sans-serif;letter-spacing:.06em;color:var(--cream);background:rgba(42,5,8,.55);
+  border:1px solid rgba(242,215,155,.45);border-radius:999px;padding:9px 18px;opacity:0;pointer-events:none;transition:opacity 1s;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.again.is-on{opacity:1;pointer-events:auto}
+.again:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
+@media (prefers-reduced-motion:reduce){.phone{animation:none}}
+</style>
+</head>
+<body>
+<div class="frame" id="frame">
+  <img id="still-first" src="media/first.jpg" alt="" decoding="async">
+  <video id="film" muted playsinline webkit-playsinline preload="auto" disablepictureinpicture poster="media/first.jpg"></video>
+  <img id="still-last" src="media/last.jpg" alt="" decoding="async" loading="eager">
+  <div class="track" id="track">
+    <div class="card" id="card" aria-live="polite">
+      <div class="script to" id="to"></div>
+      <p class="wish" id="wish"></p>
+      <div class="script from" id="from"></div>
+    </div>
+  </div>
+</div>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<div class="intro" id="intro">
+  <h1 class="title" id="title"><span>Merry</span><span>Christmas</span></h1>
+  <div class="hint">
+    <svg class="phone" viewBox="0 0 22 36" fill="none" aria-hidden="true"><rect x="1" y="1" width="20" height="34" rx="4" stroke="currentColor" stroke-width="1.4"/><path d="M8 4.5h6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+    <p id="hint-text">Shake your phone</p>
+    <p class="alt" id="hint-alt"></p>
+  </div>
+</div>
+
+<button class="again" id="again" type="button">Watch again</button>
+
+<script>
+(() => {
+  const SRC = 'media/globe.mp4';
+  const q = new URLSearchParams(location.search);
+  const DEBUG = q.has('debug');
+  const TEXT = {
+    to:   q.get('to')   || 'Charlotte & James,',
+    wish: q.get('wish') || 'Merry Christmas to the two people who make every place feel like home. May this Christmas bring you as much warmth and joy as you have always given me.',
+    from: q.get('from') || 'With all my love, Emily'
+  };
+  const $ = id => document.getElementById(id);
+  const frame = $('frame'), film = $('film'), intro = $('intro'), hint = $('hint-text'), alt = $('hint-alt'), again = $('again');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let dbg = null;
+  const log = (k, v) => { if (!DEBUG) return; if (!dbg) { dbg = document.createElement('pre'); dbg.style.cssText = 'position:fixed;left:6px;top:6px;z-index:9;font:11px/1.3 monospace;color:#fff;background:rgba(0,0,0,.6);padding:6px;max-width:94vw;white-space:pre-wrap'; document.body.appendChild(dbg); dbg.s = {}; } dbg.s[k] = v; dbg.textContent = Object.entries(dbg.s).map(e => e.join(': ')).join('\n'); };
+
+  $('to').textContent = TEXT.to;
+  $('from').textContent = TEXT.from;
+  $('wish').innerHTML = TEXT.wish.split(/\s+/).map(w => '<span>' + w.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])) + '</span>').join(' ');
+
+  /* ---------- the film streams from the first second; a silent play/pause makes iPhone buffer it ---------- */
+  let started = false, ended = false;
+  film.src = SRC;
+  function prime() {
+    if (started) return;
+    const p = film.play();
+    if (p) p.then(() => { if (!started) { film.pause(); film.currentTime = 0; } log('prime', 'ok'); }).catch(e => log('prime', e.name));
+  }
+  prime();
+  ['loadeddata','canplay','canplaythrough','waiting','stalled','error'].forEach(ev => film.addEventListener(ev, () => log('video', ev + ' rs' + film.readyState)));
+
+  /* ---------- glitter falling before the shake ---------- */
+  const snow = $('snow'), sctx = snow.getContext('2d');
+  let flakes = [], snowOn = true, SW = 0, SH = 0, DPR = 1;
+  function sizeSnow() {
+    DPR = Math.min(2, devicePixelRatio || 1); SW = innerWidth; SH = innerHeight;
+    snow.width = SW * DPR; snow.height = SH * DPR; sctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  function sprite(rgb) {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.12, 'rgba(' + rgb + ',1)');
+    gr.addColorStop(.35, 'rgba(' + rgb + ',.35)'); gr.addColorStop(1, 'rgba(' + rgb + ',0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return c;
+  }
+  const SPR = [sprite('255,212,130'), sprite('255,236,190'), sprite('255,248,235')];
+  function flake(top) {
+    const big = Math.random() < .14;
+    return { x: Math.random() * SW, y: top ? -12 : Math.random() * SH,
+      r: big ? 3 + Math.random() * 2 : 1.4 + Math.random() * 1.5,
+      vy: 10 + Math.random() * 24, sway: 5 + Math.random() * 14, ph: Math.random() * 6.28, tw: 1.2 + Math.random() * 3.2, big,
+      spr: SPR[(Math.random() * 3) | 0] };
+  }
+  sizeSnow(); addEventListener('resize', sizeSnow);
+  const N = Math.round(Math.min(170, SW * SH / 2200));
+  for (let i = 0; i < N; i++) flakes.push(flake(false));
+  let lastT = performance.now();
+  function drawSnow(now) {
+    if (!snowOn) return;
+    const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
+    sctx.clearRect(0, 0, SW, SH);
+    sctx.globalCompositeOperation = 'lighter';
+    const tt = now / 1000;
+    for (const f of flakes) {
+      if (!reduce) f.y += f.vy * dt;
+      const x = f.x + Math.sin(tt * .6 + f.ph) * f.sway;
+      if (f.y > SH + 12) Object.assign(f, flake(true));
+      const a = .45 + .55 * Math.pow(Math.max(0, Math.sin(tt * f.tw + f.ph)), 2);
+      const d = f.r * 4;
+      sctx.globalAlpha = a;
+      sctx.drawImage(f.spr, x - d / 2, f.y - d / 2, d, d);
+      if (f.big && a > .75) {
+        const L = f.r * 3.2 * a;
+        sctx.globalAlpha = (a - .75) * 3;
+        sctx.strokeStyle = '#fff1cf'; sctx.lineWidth = .7;
+        sctx.beginPath(); sctx.moveTo(x - L, f.y); sctx.lineTo(x + L, f.y); sctx.moveTo(x, f.y - L); sctx.lineTo(x, f.y + L); sctx.stroke();
+      }
+    }
+    sctx.globalAlpha = 1;
+    requestAnimationFrame(drawSnow);
+  }
+  requestAnimationFrame(drawSnow);
+  function stopSnow() { snow.classList.add('is-gone'); setTimeout(() => { snowOn = false; }, 1300); }
+
+  /* ---------- the text follows the sign as the camera moves in ---------- */
+  const TRACK = {"end":{"cx":0.5029,"cy":0.4754,"h":0.6053},"rows":[[8.625,0.7529,0.5133,0.1855],[8.667,0.7513,0.5132,0.1875],[8.708,0.7495,0.5131,0.1899],[8.75,0.747,0.5129,0.1928],[8.792,0.7444,0.5127,0.196],[8.833,0.7415,0.5125,0.1996],[8.875,0.7387,0.5123,0.2031],[8.917,0.7361,0.5119,0.2069],[8.958,0.7333,0.5116,0.2103],[9.0,0.7306,0.5113,0.2136],[9.042,0.7283,0.5109,0.217],[9.083,0.7252,0.511,0.2216],[9.125,0.7218,0.5113,0.2261],[9.167,0.7182,0.5114,0.2308],[9.208,0.7147,0.5115,0.2355],[9.25,0.7115,0.5117,0.2404],[9.292,0.7075,0.5119,0.2457],[9.333,0.7035,0.5121,0.2513],[9.375,0.7001,0.5118,0.2558],[9.417,0.6966,0.5115,0.2605],[9.458,0.693,0.5112,0.2652],[9.5,0.6895,0.5108,0.2699],[9.542,0.6853,0.5105,0.275],[9.583,0.6817,0.51,0.2799],[9.625,0.6777,0.5096,0.2848],[9.667,0.6734,0.5091,0.2902],[9.708,0.6696,0.5086,0.2953],[9.75,0.6657,0.5081,0.3007],[9.792,0.6613,0.5076,0.3062],[9.833,0.6574,0.5071,0.3116],[9.875,0.6529,0.5066,0.3172],[9.917,0.6487,0.5061,0.323],[9.958,0.6447,0.5056,0.3286],[10.0,0.6405,0.5051,0.3344],[10.042,0.6361,0.5046,0.34],[10.083,0.6319,0.5041,0.3458],[10.125,0.6278,0.5035,0.3516],[10.167,0.6236,0.503,0.3574],[10.208,0.6194,0.5023,0.3632],[10.25,0.6152,0.5018,0.3692],[10.292,0.6109,0.501,0.3752],[10.333,0.6068,0.5003,0.3815],[10.375,0.6025,0.4996,0.3875],[10.417,0.598,0.4988,0.394],[10.458,0.5938,0.498,0.4004],[10.5,0.5896,0.4972,0.4069],[10.542,0.5855,0.4964,0.4134],[10.583,0.5813,0.4956,0.4199],[10.625,0.5772,0.4948,0.4263],[10.667,0.5734,0.4941,0.4328],[10.708,0.5698,0.4934,0.4391],[10.75,0.566,0.4926,0.4455],[10.792,0.5624,0.4919,0.4518],[10.833,0.5586,0.4912,0.4583],[10.875,0.5554,0.4905,0.4645],[10.917,0.552,0.4897,0.471],[10.958,0.5488,0.4891,0.4772],[11.0,0.5457,0.4883,0.4832],[11.042,0.5427,0.4876,0.4891],[11.083,0.5401,0.4869,0.4949],[11.125,0.5377,0.4864,0.5004],[11.167,0.5347,0.4857,0.5062],[11.208,0.5325,0.4852,0.5114],[11.25,0.5302,0.4845,0.5167],[11.292,0.5278,0.484,0.5221],[11.333,0.526,0.4835,0.5272],[11.375,0.5238,0.4829,0.5324],[11.417,0.5219,0.4824,0.5371],[11.458,0.5201,0.4819,0.5415],[11.5,0.5182,0.4814,0.5462],[11.542,0.5165,0.481,0.5505],[11.583,0.515,0.4806,0.5545],[11.625,0.5134,0.4801,0.5585],[11.667,0.5122,0.4797,0.5621],[11.708,0.511,0.4792,0.5656],[11.75,0.5102,0.4789,0.569],[11.792,0.5093,0.4786,0.5719],[11.833,0.5084,0.4782,0.5748],[11.875,0.5079,0.4779,0.5777],[11.917,0.5071,0.4777,0.5804],[11.958,0.5063,0.4775,0.5831],[12.0,0.5059,0.4772,0.5857],[12.042,0.5054,0.477,0.588],[12.083,0.5048,0.4769,0.5904],[12.125,0.5043,0.4767,0.5926],[12.167,0.5039,0.4766,0.5946],[12.208,0.5037,0.4763,0.5964],[12.25,0.5034,0.4763,0.5982],[12.292,0.5029,0.4762,0.5998],[12.333,0.5028,0.4761,0.6013],[12.375,0.5028,0.4759,0.6027],[12.417,0.503,0.4758,0.6038],[12.458,0.5029,0.4755,0.6047],[12.5,0.5029,0.4754,0.6053]]};
+  const WRITE_AT = 9.0;
+  const track = $('track'), R = TRACK.rows, E = TRACK.end;
+  track.style.transformOrigin = (E.cx * 100) + '% ' + (E.cy * 100) + '%';
+  let writing = false;
+  function place(t) {
+    if (t < R[0][0]) { track.classList.remove('is-on'); return; }
+    let cx = E.cx, cy = E.cy, h = E.h;
+    if (t < R[R.length - 1][0]) {
+      let i = 1; while (i < R.length - 1 && R[i][0] < t) i++;
+      const a = R[i - 1], b = R[i], k = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0])));
+      cx = a[1] + (b[1] - a[1]) * k; cy = a[2] + (b[2] - a[2]) * k; h = a[3] + (b[3] - a[3]) * k;
+    }
+    track.style.transform = 'translate(' + ((cx - E.cx) * 100) + '%,' + ((cy - E.cy) * 100) + '%) scale(' + (h / E.h) + ')';
+    track.classList.add('is-on');
+    if (!writing && t >= WRITE_AT) { writing = true; writeCard(); }
+  }
+  function follow() {
+    if (!started) return;
+    if (ended) { place(99); return; }
+    place(film.currentTime);
+    if (film.requestVideoFrameCallback) film.requestVideoFrameCallback((n, m) => { if (started && !ended) place(m.mediaTime); follow(); });
+    else requestAnimationFrame(follow);
+  }
+
+  // long names shrink to fit the sign instead of being cut
+  function fit() {
+    const W = $('card').offsetWidth;
+    ['to', 'from'].forEach(id => {
+      const el = $(id); el.style.fontSize = '';
+      const pad = parseFloat(getComputedStyle(el).paddingLeft) * 2;
+      const need = el.offsetWidth - pad;
+      if (need > W) el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * W / need * .97) + 'px';
+    });
+  }
+  document.fonts.ready.then(fit); addEventListener('resize', fit);
+
+  /* ---------- writing by hand ---------- */
+  function write(el, ms) {
+    if (reduce) { el.style.webkitMaskPosition = el.style.maskPosition = '0 0'; return Promise.resolve(); }
+    return el.animate([{ maskPosition: '100% 0', webkitMaskPosition: '100% 0' }, { maskPosition: '0% 0', webkitMaskPosition: '0% 0' }],
+      { duration: ms, easing: 'cubic-bezier(.45,.05,.55,.95)', fill: 'forwards' }).finished;
+  }
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  async function writeCard() {
+    await write($('to'), 260 + TEXT.to.length * 80);
+    await wait(250);
+    const words = [...$('wish').children];
+    words.forEach((w, i) => setTimeout(() => w.classList.add('on'), reduce ? 0 : i * 70));
+    await wait(reduce ? 0 : words.length * 70 + 500);
+    await write($('from'), 260 + TEXT.from.length * 80);
+    await wait(1500);
+    again.classList.add('is-on');
+  }
+
+  /* ---------- play ---------- */
+  function finish() {
+    if (ended || !started) return; ended = true;
+    frame.classList.add('is-ended');
+    place(99);
+    if (!writing) { writing = true; writeCard(); }
+  }
+  film.addEventListener('timeupdate', () => { if (started && film.duration && film.currentTime >= film.duration - 0.06) finish(); });
+  film.addEventListener('ended', finish);
+
+  function start(how) {
+    if (started) return; started = true;
+    log('start', how);
+    window.removeEventListener('devicemotion', onMotion);
+    if (navigator.vibrate) try { navigator.vibrate(40); } catch (e) {}
+    intro.classList.add('is-gone'); stopSnow();
+    try { film.currentTime = 0; } catch (e) {}
+    follow();
+    const show = () => frame.classList.add('is-playing');
+    film.addEventListener('playing', show, { once: true });
+    const p = film.play();
+    if (p) p.then(show).catch(e => {
+      log('play', e.name);
+      started = false; intro.classList.remove('is-gone'); snow.classList.remove('is-gone'); if (!snowOn) { snowOn = true; requestAnimationFrame(drawSnow); }
+      hint.textContent = 'Tap the screen to open'; alt.textContent = '';
+    });
+  }
+
+  again.addEventListener('click', e => {
+    e.stopPropagation();
+    again.classList.remove('is-on'); ended = false; writing = false; frame.classList.remove('is-ended'); track.classList.remove('is-on');
+    ['to','from'].forEach(id => $(id).getAnimations().forEach(a => a.cancel()));
+    [...$('wish').children].forEach(w => w.classList.remove('on'));
+    film.currentTime = 0; film.play(); follow();
+  });
+
+  /* ---------- shake ---------- */
+  let last = null, hits = 0, firstHit = 0;
+  function onMotion(e) {
+    let mag = 0;
+    const a = e.acceleration, g = e.accelerationIncludingGravity;
+    if (a && a.x != null) mag = Math.hypot(a.x, a.y || 0, a.z || 0);
+    else if (g && g.x != null) {
+      mag = last ? Math.hypot(g.x - last.x, g.y - last.y, g.z - last.z) : 0;
+      last = { x: g.x, y: g.y, z: g.z };
+    }
+    if (DEBUG) log('motion', mag.toFixed(1));
+    if (mag > 16) return start('shake');
+    if (mag > 9) {
+      const now = performance.now();
+      if (now - firstHit > 800) { firstHit = now; hits = 0; }
+      if (++hits >= 2) start('shake');
+    }
+  }
+  const listen = () => window.addEventListener('devicemotion', onMotion);
+
+  const hasMotion = typeof DeviceMotionEvent !== 'undefined';
+  const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+  const needsPermission = hasMotion && typeof DeviceMotionEvent.requestPermission === 'function';
+  let asked = false;
+  log('mode', !isTouch || !hasMotion ? 'tap only' : needsPermission ? 'ios permission' : 'motion');
+
+  if (!isTouch || !hasMotion) {
+    hint.textContent = 'Click to open'; alt.textContent = '';
+  } else if (needsPermission) {
+    // iPhone: Apple shows the motion permission only after a tap
+    hint.textContent = 'Touch the snow globe';
+    alt.textContent = '';
+  } else {
+    listen();
+  }
+
+  document.addEventListener('click', () => {
+    if (started) return;
+    if (needsPermission && isTouch && !asked) {
+      asked = true;
+      let req;
+      try { req = DeviceMotionEvent.requestPermission(); } catch (e) { req = Promise.reject(e); }
+      prime();
+      req.then(r => {
+        log('permission', r);
+        if (r === 'granted') { listen(); hint.textContent = 'Now shake your phone'; alt.textContent = ''; }
+        else start('tap');
+      }).catch(e => { log('permission', 'error ' + e.name); hint.textContent = 'Tap the screen to open'; alt.textContent = ''; });
+      return;
+    }
+    start('tap');
+  });
+
+  // the headline writes itself on arrival
+  document.fonts.ready.then(() => {
+    if (reduce) return;
+    $('title').querySelectorAll('span').forEach((s, i) => {
+      s.classList.add('script');
+      s.animate([{ maskPosition: '100% 0', webkitMaskPosition: '100% 0' }, { maskPosition: '0% 0', webkitMaskPosition: '0% 0' }],
+        { duration: 1500, delay: 150 + i * 1200, easing: 'cubic-bezier(.45,.05,.55,.95)', fill: 'both' });
+    });
+  });
+})();
+</script>
+</body>
+</html>
