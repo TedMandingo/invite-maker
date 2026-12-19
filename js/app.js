@@ -1,4 +1,4 @@
-import { THEMES, getTheme } from './themes.js';
+import { THEMES, OTL_THEMES, getTheme } from './themes.js';
 import { createInitialState, EVENT_TYPE_META, getFaithDefaults } from './state.js';
 import { renderFormSections } from './formRenderer.js';
 import {
@@ -16,7 +16,9 @@ import { audioEngine } from './audioEngine.js';
 function getInitialSlug() {
   const params = new URLSearchParams(window.location.search);
   const t = params.get('t');
-  return THEMES.some((x) => x.slug === t) ? t : 'rose-garden';
+  if (THEMES.some((x) => x.slug === t)) return t;
+  const otl = OTL_THEMES.find((x) => x.slug === t || x.id === t);
+  return otl ? otl.slug : 'rose-garden';
 }
 
 let state = createInitialState(getInitialSlug(), 'wedding');
@@ -48,7 +50,12 @@ const mobilePreviewModal = document.getElementById('mobilePreviewModal');
 const mBadgeEmo = document.getElementById('mBadgeEmo');
 
 function populateThemeSelects() {
-  const optionsHtml = THEMES.map((t) => `<option value="${t.slug}">${t.name}</option>`).join('');
+  const studioOpts = THEMES.map((t) => `<option value="${t.slug}">${t.name}</option>`).join('');
+  const otlOpts = OTL_THEMES.map((t) => `<option value="${t.slug}">${t.name}</option>`).join('');
+  const optionsHtml = `
+    <optgroup label="Studio Templates (50)">${studioOpts}</optgroup>
+    <optgroup label="Luxury Collection (31)">${otlOpts}</optgroup>
+  `;
   dselDesktop.innerHTML = optionsHtml;
   dselMobile.innerHTML = optionsHtml;
   dselDesktop.value = state.themeSlug;
@@ -177,6 +184,16 @@ function switchTheme(newSlug) {
   const url = new URL(window.location.href);
   url.searchParams.set('t', newSlug);
   window.history.replaceState({}, '', url.toString());
+
+  const themeObj = getTheme(newSlug);
+  if (themeObj && themeObj.isOtl && themeObj.event === 'birthday' && state.eventType !== 'birthday') {
+    switchEventType('birthday');
+    return;
+  }
+  if (themeObj && themeObj.isOtl && themeObj.event === 'wedding' && state.eventType === 'birthday') {
+    switchEventType('wedding');
+    return;
+  }
 
   const nextDefs = getFaithDefaults(newSlug, state.eventType);
   if (state.openingTitle === prevDefs.openingTitle) state.openingTitle = nextDefs.openingTitle;

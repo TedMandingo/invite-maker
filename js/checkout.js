@@ -231,6 +231,47 @@ async function buildAndDownloadZip(state) {
 
   const html = await buildInvitationHtmlAsync(state, { mode: 'play', isExport: true, assetMap });
   entries.unshift({ name: 'index.html', data: html });
+
+  // When exporting an OTL template, bundle all its localized static assets from manifest
+  if (state.themeSlug.startsWith('otl:')) {
+    const id = state.themeSlug.slice(4);
+    const baseSiteUrl = `./otl/sites/${id}/`;
+    const existingNames = new Set(entries.map((e) => e.name));
+    let relFiles = null;
+    try {
+      const mRes = await fetch('./otl/site-manifests.json');
+      if (mRes.ok) {
+        const manifests = await mRes.json();
+        if (Array.isArray(manifests[id])) relFiles = manifests[id];
+      }
+    } catch { /* fallback below */ }
+    if (!relFiles) {
+      const refs = new Set();
+      for (const m of html.matchAll(/(?:src|href|poster)=["']([^"'#?]+)["']/gi)) {
+        const r = m[1];
+        if (!r.startsWith('http') && !r.startsWith('data:')) refs.add(r);
+      }
+      relFiles = [...refs];
+    }
+    const batchSize = 8;
+    for (let i = 0; i < relFiles.length; i += batchSize) {
+      const chunk = relFiles.slice(i, i + batchSize);
+      const loaded = await Promise.all(
+        chunk.map(async (rel) => {
+          if (existingNames.has(rel)) return null;
+          const bytes = await fetchFileBytes(baseSiteUrl + rel);
+          return bytes ? { name: rel, data: bytes } : null;
+        }),
+      );
+      for (const item of loaded) {
+        if (item) {
+          existingNames.add(item.name);
+          entries.push(item);
+        }
+      }
+    }
+  }
+
   entries.push({
     name: 'vercel.json',
     data: JSON.stringify({ cleanUrls: true, trailingSlash: false }, null, 2),

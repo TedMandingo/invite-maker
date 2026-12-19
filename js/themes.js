@@ -1,3 +1,6 @@
+import { OTL_THEMES } from './otlThemes.js';
+export { OTL_THEMES };
+
 export const FONT_OPTIONS = [
   { label: 'Design’s own font', value: '' },
   { label: 'Playfair Display', value: '"Playfair Display", Georgia, serif' },
@@ -167,5 +170,5 @@ export const THEMES = [
 ];
 
 export function getTheme(slug) {
-  return THEMES.find((t) => t.slug === slug) || THEMES[0];
+  return THEMES.find((t) => t.slug === slug) || OTL_THEMES.find((t) => t.slug === slug || t.id === slug) || THEMES[0];
 }

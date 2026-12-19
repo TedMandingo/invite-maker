@@ -1,7 +1,9 @@
 import { MUSIC_TRACKS, PRESET_FUNCTIONS } from './themes.js';
 
 const tplCache = {};
+const otlHtmlCache = {};
 let invJsCache = '';
+let otlBridgeCache = '';
 
 function loadScriptOnce(src) {
   return new Promise((resolve, reject) => {
@@ -217,6 +219,32 @@ function buildInvConfig(state, mode, isExport, assetMap) {
 
 export async function buildInvitationHtmlAsync(state, options = {}) {
   const { mode = 'live', isExport = false, assetMap = null, baseHref = '' } = options;
+
+  if (state.themeSlug.startsWith('otl:')) {
+    const id = state.themeSlug.slice(4);
+    if (!otlHtmlCache[id]) {
+      const res = await fetch(`./otl/sites/${id}/index.html?raw=1`);
+      otlHtmlCache[id] = await res.text();
+    }
+    if (!otlBridgeCache) {
+      const res = await fetch('./js/otlBridge.js');
+      otlBridgeCache = await res.text();
+    }
+
+    const C = buildInvConfig(state, mode, isExport, assetMap);
+    C._dirtyNames = Boolean(state.groomName.trim() || state.brideName.trim() || state.childName.trim() || state.familyName.trim());
+    C._dirtyDate = Boolean(state.mainDate);
+    C._dirtyVenue = Boolean(state.venueName.trim() || state.venueAddress.trim());
+    C._dirtyWelcome = Boolean(state.welcomeMsg && state.welcomeMsg !== 'We look forward to welcoming you');
+    C._dirtyInvite = Boolean(state.invitationLine && state.invitationLine !== 'request the pleasure of your company at their wedding');
+    C._dirtySong = Boolean(state.music && (state.music.customSrc || state.music.trackId !== 'a-thousand-years'));
+    C._namesStyle = state.namesStyle;
+
+    const baseTag = !isExport ? `<base href="${window.location.origin}/invite/otl/sites/${id}/" />` : '';
+    const injectHead = `${baseTag}<script>window.INV=${JSON.stringify(C)};</script><script>${otlBridgeCache}</script>`;
+    return otlHtmlCache[id].replace(/<head([^>]*)>/i, (m) => `${m}${injectHead}`);
+  }
+
   const { tplHtml, invJs } = await ensureTemplateLoaded(state.themeSlug);
   const C = buildInvConfig(state, mode, isExport, assetMap);
 
