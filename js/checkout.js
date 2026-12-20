@@ -34,8 +34,15 @@ export function validateState(state) {
   const missing = [];
   if (state.mode === 'luxury') {
     if (state.category === 'card') {
-      if (!state.cardExtras?.headline?.trim()) missing.push({ label: 'Card headline', sec: 'names', selector: '#luxCardHead' });
-      if (!state.cardExtras?.recipient?.trim()) missing.push({ label: 'Recipient', sec: 'names', selector: '#luxTo' });
+      if (state.templateId === 'noel') {
+        if (!state.noelCard?.title?.trim()) missing.push({ label: 'Globe greeting title', sec: 'noelCard', selector: '#noelTitle' });
+        if (!state.noelCard?.to?.trim()) missing.push({ label: 'Recipient', sec: 'noelBody', selector: '#luxCardTo' });
+      } else if (state.templateId === 'through-the-frost') {
+        if (!state.frostPoem?.greeting?.trim()) missing.push({ label: 'Salutation', sec: 'frostGlass', selector: '#frostGreet' });
+      } else {
+        if (!state.cardExtras?.headline?.trim()) missing.push({ label: 'Card headline', sec: 'albumCover', selector: '#luxCardHead' });
+        if (!state.cardExtras?.recipient?.trim()) missing.push({ label: 'Recipient', sec: 'carouselLetter', selector: '#luxCardTo' });
+      }
     } else if (state.category === 'birthday') {
       if (!state.hero?.primaryName?.trim()) missing.push({ label: 'Honoree name', sec: 'names', selector: '#luxP1' });
       if (!state.scheduleDate?.mainDate) missing.push({ label: 'Event date', sec: 'date', selector: '#luxDate' });

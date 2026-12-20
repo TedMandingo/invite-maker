@@ -34,6 +34,7 @@ const bootCfg = resolveInitialConfig();
 let activeMode = bootCfg.mode;
 let studioState = createInitialState(bootCfg.studioSlug, 'wedding');
 let luxuryState = createInitialLuxuryState(bootCfg.luxurySlug);
+const luxuryStatesBySlug = { [bootCfg.luxurySlug]: luxuryState };
 let isPlayingPreview = false;
 let renderSeq = 0;
 let liveTimer = null;
@@ -42,13 +43,13 @@ function getActiveState() {
   return activeMode === 'luxury' ? luxuryState : studioState;
 }
 
-function scheduleLivePreview(focusSection = null, immediate = false) {
+function scheduleLivePreview(focusSection = null, immediate = false, focusSelector = null) {
   clearTimeout(liveTimer);
   if (immediate) {
-    updateLivePreview(focusSection);
+    updateLivePreview(focusSection, focusSelector);
     return;
   }
-  liveTimer = setTimeout(() => updateLivePreview(focusSection), 90);
+  liveTimer = setTimeout(() => updateLivePreview(focusSection, focusSelector), 90);
 }
 
 const dselDesktop = document.getElementById('dsel');
@@ -126,7 +127,7 @@ function syncHeaderSelects() {
   }
 }
 
-async function updateLivePreview(focusSection = null) {
+async function updateLivePreview(focusSection = null, focusSelector = null) {
   const seq = ++renderSeq;
   const active = getActiveState();
   const html = await buildInvitationHtmlAsync(active, { mode: 'live', baseHref: window.location.origin + '/invite/' });
@@ -139,8 +140,8 @@ async function updateLivePreview(focusSection = null) {
     iframe.srcdoc = html;
     iframe.onload = () => {
       try {
-        if (focusSection) {
-          iframe.contentWindow.postMessage({ type: 'scrollTo', section: focusSection }, '*');
+        if (focusSection || focusSelector) {
+          iframe.contentWindow.postMessage({ type: 'scrollTo', section: focusSection, selector: focusSelector || undefined }, '*');
         } else if (prevScroll > 0) {
           iframe.contentWindow.scrollTo(0, prevScroll);
         }
@@ -154,11 +155,11 @@ async function updateLivePreview(focusSection = null) {
   }
 }
 
-function scrollPreviewTo(section) {
-  if (!section || isPlayingPreview) return;
+function scrollPreviewTo(section, selector = null) {
+  if ((!section && !selector) || isPlayingPreview) return;
   try {
-    pvLive.contentWindow?.postMessage({ type: 'scrollTo', section }, '*');
-    mPvLive.contentWindow?.postMessage({ type: 'scrollTo', section }, '*');
+    pvLive.contentWindow?.postMessage({ type: 'scrollTo', section, selector: selector || undefined }, '*');
+    mPvLive.contentWindow?.postMessage({ type: 'scrollTo', section, selector: selector || undefined }, '*');
   } catch {}
 }
 
@@ -242,10 +243,11 @@ function renderAllForm() {
   if (activeMode === 'luxury') {
     renderLuxuryFormSections(sectionsRoot, luxuryState, {
       onRerender: () => renderAllForm(),
-      onLiveChange: (sec) => {
+      onLiveChange: (sec, scrollSel) => {
         if (isPlayingPreview) setPlayPreview(false);
-        scheduleLivePreview(sec, false);
+        scheduleLivePreview(sec, false, scrollSel);
       },
+      onScrollScene: (scrollSel) => scrollPreviewTo(null, scrollSel),
       onSwitchCategory: (cat) => {
         const first = getLuxuryTemplatesByCategory(cat)[0];
         if (first) switchLuxuryTheme(first.slug);
@@ -315,30 +317,8 @@ function switchStudioTheme(newSlug) {
 
 function switchLuxuryTheme(newSlug) {
   if (!newSlug) return;
-  const nextFresh = createInitialLuxuryState(newSlug);
-  const prev = luxuryState;
-  const sameCategory = prev.category === nextFresh.category;
-
-  // Carry over user-edited fields when switching between same-category Luxury templates
-  if (sameCategory) {
-    if (prev.dirty.names) nextFresh.hero = { ...prev.hero };
-    if (prev.dirty.forGuest) nextFresh.forGuest = prev.forGuest;
-    if (prev.dirty.letter) nextFresh.letter = { ...prev.letter };
-    if (prev.dirty.date) nextFresh.scheduleDate = { ...prev.scheduleDate };
-    if (prev.dirty.programme) nextFresh.programme = prev.programme.map((x) => ({ ...x }));
-    if (prev.dirty.venue) nextFresh.venue = { ...prev.venue };
-    if (prev.dirty.dress) nextFresh.dress = { ...prev.dress, swatches: nextFresh.dress.swatches };
-    if (prev.dirty.swatches) nextFresh.dress.swatches = prev.dress.swatches.map((x) => ({ ...x }));
-    if (prev.dirty.photos) nextFresh.photos = { ...prev.photos };
-    if (prev.dirty.detailsFaq) nextFresh.detailsFaq = prev.detailsFaq.map((x) => ({ ...x }));
-    if (prev.dirty.rsvp) nextFresh.rsvp = { ...prev.rsvp };
-    if (prev.dirty.cardExtras) nextFresh.cardExtras = { ...prev.cardExtras };
-    if (prev.dirty.music) nextFresh.music = { ...prev.music };
-    nextFresh.dirty = { ...prev.dirty };
-  }
-
   activeMode = 'luxury';
-  luxuryState = nextFresh;
+  luxuryState = luxuryStatesBySlug[newSlug] || (luxuryStatesBySlug[newSlug] = createInitialLuxuryState(newSlug));
 
   const url = new URL(window.location.href);
   url.searchParams.set('t', newSlug);
@@ -383,6 +363,7 @@ function switchEventType(newType) {
 function resetEditor() {
   if (activeMode === 'luxury') {
     luxuryState = createInitialLuxuryState(luxuryState.themeSlug);
+    luxuryStatesBySlug[luxuryState.themeSlug] = luxuryState;
   } else {
     studioState = createInitialState(studioState.themeSlug, studioState.eventType);
   }

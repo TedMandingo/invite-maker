@@ -6,8 +6,11 @@
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
 
-  // 1. Live edit fast-open mode: skip opening video/loader gates so invitation body is immediately visible
-  if ((C && C._edit) || (L && L._edit)) {
+  var isLiveEdit = Boolean((C && C._edit) || (L && L._edit));
+  var skipGateInLive = !L || !L.intro || L.intro.skipOpeningInLive !== false;
+
+  // 1. Live edit fast-open mode: skip opening video/loader gates unless user disables skip
+  if (isLiveEdit && skipGateInLive) {
     var st = window.setTimeout;
     window.setTimeout = function (fn, ms) {
       var args = [].slice.call(arguments, 2);
@@ -56,12 +59,18 @@
     var dirty = (L && L.dirty) || {};
     var isCard = L && L.category === 'card';
 
-    // Hide any embedded OTL marketing/manager widgets inside raw template HTML (e.g. laylat-al-omr)
+    // Hide upstream embedded marketing widgets (e.g., laylat-al-omr)
     var cleanupCss = document.createElement('style');
     cleanupCss.textContent = '#otl-mgr,#otl-clients-capture,#otl-request,.otl-legal{display:none!important}';
     document.head.appendChild(cleanupCss);
 
-    // A. Guest envelope personalization banner (#forGuest, #coverTo, #letterTo, #introTo)
+    // 0. Intro cue / gate label
+    if (L && dirty.intro && L.intro && L.intro.cueText) {
+      var cue = $('#introBlow, #cue, .intro__hint, .cover__text, .hint-text, [data-block="intro"] .sub, [data-block="cover"] .sub');
+      if (cue) cue.textContent = L.intro.cueText;
+    }
+
+    // A. Guest envelope personalization banner
     if (L && dirty.forGuest && L.forGuest && L.forGuest.trim()) {
       $$('#forGuest, #heroFor, #coverTo, #letterTo, #introTo, .for-guest').forEach(function (el) {
         el.textContent = L.forGuest.trim();
@@ -122,14 +131,23 @@
       document.head.appendChild(sEl);
     }
 
+    // Love Simulator (Sims) HUD Meters
+    if (L && dirty.hud && Array.isArray(L.hudMeters)) {
+      var hudBtns = $$('#hud button, #hud .hud-item, .hud > *');
+      hudBtns.forEach(function (el, idx) {
+        var m = L.hudMeters[idx];
+        if (m) el.textContent = (el.textContent.match(/^[^\w\s]{1,2}\s*/) || [''])[0] + m.label + ' ' + m.val;
+      });
+    }
+
     // C. Personal Envelope Letter & Quote
     if (L && dirty.letter && L.letter) {
       if (L.letter.heading) {
-        var lh = $('#letter h2, .letter-chapter h2, .letter-section h2, #note h2, #letter-title');
+        var lh = $('#letter h2, .letter-chapter h2, .letter-section h2, #note h2, #letter-title, #last-letter h2');
         if (lh) lh.textContent = L.letter.heading;
       }
       if (L.letter.body) {
-        var paras = $$('#letter p:not(.folio):not(.letter__sig), .letter-copy p, #note p, .christmas-letter p, .personal-note p');
+        var paras = $$('#letter p:not(.folio):not(.letter__sig), .letter-copy p, #note p, .christmas-letter p, .personal-note p, #last-letter p');
         if (paras.length) {
           paras[0].textContent = L.letter.body;
           for (var pi = 1; pi < paras.length; pi++) paras[pi].style.display = 'none';
@@ -149,40 +167,69 @@
       if (noteEl) noteEl.textContent = C.welcome;
     }
 
-    // D. Greeting Card Specific Customization
-    if (isCard && L && L.cardExtras) {
-      var ce = L.cardExtras;
-      if (dirty.cardExtras || dirty.names) {
-        if (ce.headline) {
-          $$('#greeting h1, h1, #letter-title, #album-name').forEach(function (h) { h.textContent = ce.headline; });
+    // D. Greeting Card Per-Template Scenes
+    if (isCard && L) {
+      if (dirty.noelCard && L.noelCard) {
+        if ($('#title')) $('#title').textContent = L.noelCard.title;
+        if ($('.hint-text')) $('.hint-text').textContent = L.noelCard.shakeCue;
+        if ($('#to')) $('#to').textContent = L.noelCard.to;
+        if ($('#wish')) $('#wish').textContent = L.noelCard.wish;
+        if ($('#from')) $('#from').textContent = L.noelCard.from;
+        if ($('#again')) $('#again').textContent = L.noelCard.replayCue;
+      }
+      if (dirty.frostPoem && L.frostPoem) {
+        var ug = $('#underGlass');
+        if (ug) {
+          var fh1 = $('h1', ug);
+          if (fh1) fh1.textContent = L.frostPoem.greeting;
+          var fps = $$('p', ug);
+          if (fps[0]) fps[0].textContent = L.frostPoem.line1;
+          if (fps[1]) fps[1].textContent = L.frostPoem.line2;
+          if (fps[fps.length - 1] && L.frostPoem.bottomWish) fps[fps.length - 1].textContent = L.frostPoem.bottomWish;
         }
-        if (ce.recipient) {
-          $$('.personal-note h2, .tag-name').forEach(function (el) { el.textContent = 'Dearest ' + ce.recipient + ','; });
+        if (L.cardExtras && L.cardExtras.sender && $('#underGlass strong')) {
+          $('#underGlass strong').textContent = L.cardExtras.sender;
         }
-        if (ce.sender) {
-          $$('.signature strong, #from').forEach(function (el) { el.textContent = ce.sender; });
-        }
-        if (ce.wishPrompt) {
-          var wm = $('#wish-message, .coffee-title');
-          if (wm) wm.textContent = ce.wishPrompt;
-        }
-        if (ce.giftTitle) {
-          var gt = $('#gifts-title, .gift-kind');
-          if (gt) gt.textContent = ce.giftTitle;
-        }
-        if (ce.voucherCode) {
-          var vc = $('#gift-code');
-          if (vc) vc.textContent = ce.voucherCode;
-        }
+      }
+      if (dirty.momGifts && L.momGifts) {
+        if ($('.locket figcaption .script')) $('.locket figcaption .script').textContent = L.momGifts.locketScript;
+        if ($('#gift-code')) $('#gift-code').textContent = L.momGifts.voucherCode;
+        if ($('.gift-kind')) $('.gift-kind').textContent = L.momGifts.certTitle;
+      }
+      if (dirty.stamps && Array.isArray(L.stamps)) {
+        $$('.stamp-button').forEach(function (btn, idx) {
+          var st = L.stamps[idx];
+          if (!st) return;
+          var txtEl = $('.post-name, span', btn);
+          if (txtEl) btn.setAttribute('aria-label', st.title + ' · ' + st.year);
+        });
+      }
+      if (dirty.treeGifts && Array.isArray(L.treeGifts)) {
+        $$('#tree button').forEach(function (btn, idx) {
+          var g = L.treeGifts[idx];
+          if (g) btn.textContent = '✦ ' + g.title;
+        });
+      }
+      if ((dirty.cardExtras || dirty.names) && L.cardExtras) {
+        var ce = L.cardExtras;
+        if (ce.headline) $$('#greeting h1, h1, #letter-title, #album-name').forEach(function (h) { h.textContent = ce.headline; });
+        if (ce.recipient) $$('.personal-note h2, .tag-name').forEach(function (el) { el.textContent = 'Dearest ' + ce.recipient + ','; });
+        if (ce.sender) $$('.signature strong, #from, .dedication .hand').forEach(function (el) { el.textContent = ce.sender; });
+        if (ce.wishPrompt && $('#wish-message')) $('#wish-message').textContent = ce.wishPrompt;
       }
     }
 
-    // E. Main Date, Calendar & Countdown
+    // E. Main Date, Scratch Cue, Calendar & Countdown
     var dateIso = (L && L.scheduleDate && L.scheduleDate.mainDate) || '';
     var timeStr = (L && L.scheduleDate && L.scheduleDate.mainTime) || '';
     var customDateTxt = L && L.scheduleDate && L.scheduleDate.dateLabel ? L.scheduleDate.dateLabel.trim() : '';
     var showCd = L && L.scheduleDate ? L.scheduleDate.showCountdown !== false : true;
     var showCal = L && L.scheduleDate ? L.scheduleDate.showCalendar !== false : true;
+
+    if (L && dirty.date && L.scheduleDate && L.scheduleDate.scratchCue) {
+      var sh = $('#scratchHint, .scratch-hint, #envHint');
+      if (sh) sh.textContent = L.scheduleDate.scratchCue;
+    }
 
     if ((L && dirty.date && (dateIso || customDateTxt)) || (C && C._dirtyDate && C.dc)) {
       var formatted = customDateTxt || formatReadableDate(dateIso, timeStr);
@@ -209,18 +256,12 @@
           el.textContent = formatted;
         });
       }
-      if (C && C.cal) {
-        $$('a[href*="calendar.google.com"]').forEach(function (a) { a.href = C.cal; });
-      }
+      if (C && C.cal) $$('a[href*="calendar.google.com"]').forEach(function (a) { a.href = C.cal; });
     }
-    if (L && !showCd) {
-      $$('#countdown, #cd, [data-block="countdown"]').forEach(function (el) { el.style.display = 'none'; });
-    }
-    if (L && !showCal) {
-      $$('#calAdd, #calendar, #calBtn').forEach(function (el) { el.style.display = 'none'; });
-    }
+    if (L && !showCd) $$('#countdown, #cd, [data-block="countdown"]').forEach(function (el) { el.style.display = 'none'; });
+    if (L && !showCal) $$('#calAdd, #calendar, #calBtn').forEach(function (el) { el.style.display = 'none'; });
 
-    // F. Evening Programme / Timeline Milestones
+    // F. Programme Milestones
     if (L && dirty.programme && Array.isArray(L.programme) && L.programme.length) {
       var listItems = $$('.plan li, .steps li, .programme-folio .programme-leaf, .fan-stage .fan-leaf, #evTrack .sc, #eve .eve__item, .tl .tl__item, .dance-card .dance-item');
       listItems.forEach(function (el, idx) {
@@ -236,7 +277,7 @@
       });
     }
 
-    // G. Venue & Interactive Google Maps Route
+    // G. Venue & Route
     var vName = (L && L.venue && L.venue.name) || (C && C.venue && C.venue.name) || '';
     var vAddr = (L && L.venue && L.venue.address) || (C && C.venue && C.venue.addr) || '';
     var vMap = (L && L.venue && L.venue.mapsLink) || (C && C.venue && C.venue.map) || '';
@@ -254,28 +295,20 @@
       var query = [vName, vAddr].filter(Boolean).join(', ');
       var gUrl = vMap || ('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query));
       $$('a[href*="google.com/maps"], a[href*="maps.app.goo.gl"], #route, #map').forEach(function (el) {
-        if (el.tagName === 'A') {
-          el.href = gUrl;
-          el.target = '_blank';
-          el.rel = 'noopener';
-        }
+        if (el.tagName === 'A') { el.href = gUrl; el.target = '_blank'; el.rel = 'noopener'; }
       });
     }
 
     // H. Dress Code & Swatches
     if (L && (dirty.dress || dirty.swatches) && L.dress) {
       if (L.dress.heading) {
-        $$('#swName, [data-block="dress"] .sub, #dress .mood-card h3, #dress-title').forEach(function (el) {
-          el.textContent = L.dress.heading;
-        });
+        $$('#swName, [data-block="dress"] .sub, #dress .mood-card h3, #dress-title').forEach(function (el) { el.textContent = L.dress.heading; });
       }
       if (L.dress.note) {
-        $$('#dress p:not(.folio), #attire .fabric-note, #dress-code > p').forEach(function (el) {
-          el.textContent = L.dress.note;
-        });
+        $$('#dress p:not(.folio), #attire .fabric-note, #dress-code > p').forEach(function (el) { el.textContent = L.dress.note; });
       }
       if (Array.isArray(L.dress.swatches) && L.dress.swatches.length) {
-        var swEls = $$('.swatches .swatch, .shades__l li, .sw .sw-dot, .palette .dot, .pal .dot');
+        var swEls = $$('.swatches .swatch, .shades__l li, .sw .sw-dot, .palette .dot, .pal .dot, #cas button, .dress-swatch');
         swEls.forEach(function (el, idx) {
           var sw = L.dress.swatches[idx];
           if (!sw) return;
@@ -294,7 +327,7 @@
       }
     }
 
-    // I. Custom Photography Replacement
+    // I. Custom Photography
     if (L && dirty.photos && L.photos) {
       if (L.photos.portraitSrc) {
         $$('.portrait img, .locket-portrait, .letter__ph img, .couple img, [data-photo-slot] img').forEach(function (img) {
@@ -305,12 +338,20 @@
         $$('#venueF img, .venue img, .venue-diorama img, .venue-postcard img, .venue-picture img').forEach(function (img) {
           img.src = L.photos.venueSrc;
         });
-        var spotPh = $('#spotPh');
-        if (spotPh) spotPh.style.backgroundImage = 'url(' + L.photos.venueSrc + ')';
+        if ($('#spotPh')) $('#spotPh').style.backgroundImage = 'url(' + L.photos.venueSrc + ')';
       }
     }
 
-    // J. Good to know / Wishes & FAQ
+    // J. Balenciaga Backstage Pass
+    if (L && dirty.backstage && L.backstage) {
+      var pass = $('[data-block="details"], .pass-sec');
+      if (pass) {
+        var passDate = $('.pass-date, .pass__sub', pass);
+        if (passDate && L.backstage.badge) passDate.textContent = L.backstage.badge;
+      }
+    }
+
+    // K. Good to Know / Cloche / FAQ
     if (L && dirty.detailsFaq && Array.isArray(L.detailsFaq)) {
       var faqItems = $$('[data-block="faq"] details, .faq details, [data-block="details"] details, .cloche-notes .note-btn');
       faqItems.forEach(function (el, idx) {
@@ -324,11 +365,9 @@
       });
     }
 
-    // K. Interactive RSVP Configurator
+    // L. RSVP
     if (L && dirty.rsvp && L.rsvp) {
-      $$('#rsvp, [data-block="rsvp"]').forEach(function (sec) {
-        sec.style.display = L.rsvp.enabled ? '' : 'none';
-      });
+      $$('#rsvp, [data-block="rsvp"]').forEach(function (sec) { sec.style.display = L.rsvp.enabled ? '' : 'none'; });
       if (L.rsvp.enabled) {
         if (L.rsvp.heading) {
           var rh = $('#rsvp h2, #rsvp-title');
@@ -353,22 +392,19 @@
       }
     }
 
-    // L. Custom Music Override
+    // M. Custom Music
     var customSong = (L && L.music && !L.music.useOriginal && C && C.song) ? C.song : (C && C._dirtySong && C.song ? C.song : '');
     if (customSong) {
       $$('audio').forEach(function (aud) {
-        if (!/friction/i.test(aud.src || '')) {
-          aud.src = customSong;
-        }
+        if (!/friction/i.test(aud.src || '')) aud.src = customSong;
       });
     }
 
-    // M. Inject universal centering & responsive fit CSS
+    // N. Centered responsive layout & WhatsApp +254725205996 Footer
     var fitCss = document.createElement('style');
     fitCss.textContent = 'html,body{max-width:100%!important;overflow-x:hidden!important}main,.page,.invitation,.wrap{margin-left:auto!important;margin-right:auto!important}';
     document.head.appendChild(fitCss);
 
-    // N. Inject WhatsApp +254725205996 footer (idempotent)
     if (!document.querySelector('.akf')) {
       var bodyBg = getComputedStyle(document.body).backgroundColor || '';
       var rgb = (bodyBg.match(/\d+/g) || [250, 245, 240]).map(Number);
@@ -396,20 +432,42 @@
 
   window.addEventListener('message', function (e) {
     if (!e.data || e.data.type !== 'scrollTo') return;
+    if (e.data.selector) {
+      var explicit = $(e.data.selector);
+      if (explicit) explicit.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     var map = {
-      opening: 'h1,header,#front,#invitation',
+      opening: 'h1,header,#front,#invitation,#intro',
+      intro: '#intro,#cover,.cover,.intro',
       names: 'h1,.hero__n--1,.names,.hero-names',
       couple: 'h1,.hero__n--1,.names,.hero-names',
-      letter: '#letter,.letter-section,.christmas-letter,#promise',
-      date: '#date,#sealDate,.date-section,#calendar',
-      programme: '#programme,#eve,#evening,#dance-card,.timeline',
+      hud: '#hud,#status',
+      letter: '#letter,.letter-section,.christmas-letter,#promise,#envsec,#note',
+      date: '#date,#sealDate,.date-section,#calendar,#scratchWrap',
+      programme: '#programme,#eve,#evening,#dance-card,.timeline,[data-block="plan"]',
       functions: '#programme,#eve,#evening,#dance-card,.timeline',
       venue: '#venue,#location,#route,#map,#spot',
       dress: '#dress,#attire,#shades,#dress-code,[data-block="dress"]',
       photos: '.portrait,#venueF,.locket,#album',
+      backstage: '[data-block="details"],.pass-sec',
       faq: '[data-block="faq"],.faq,#guest-notes,[data-block="details"]',
       rsvp: '#rsvp,[data-block="rsvp"]',
       cardExtras: '#wish,#gifts,#gifts-title,.wish-card',
+      noelCard: '#intro,.intro',
+      noelBody: '#card,.card',
+      frostGlass: '#glass,.glass',
+      frostPoem: '#underGlass,.poem',
+      momCover: '.cover,#opening',
+      momLocket: '#keepsake',
+      momGifts: '#gifts',
+      albumCover: '#cover',
+      albumStamps: '#album',
+      albumTree: '#tree',
+      albumLast: '#last-letter',
+      carouselIntro: '.theatre,#greeting',
+      carouselLetter: '#letter',
+      carouselWish: '#wish',
       music: 'audio,#musicDock,#sound',
       welcome: '#rsvp,.bye,footer.akf'
     };
