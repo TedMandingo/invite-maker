@@ -2,6 +2,12 @@ import { THEMES, OTL_THEMES, getTheme } from './themes.js';
 import { createInitialState, EVENT_TYPE_META, getFaithDefaults } from './state.js';
 import { renderFormSections } from './formRenderer.js';
 import {
+  createInitialLuxuryState,
+  renderLuxuryFormSections,
+  getLuxuryCategory,
+  getLuxuryTemplatesByCategory,
+} from './luxuryMaker.js';
+import {
   openFontModal,
   openDressModal,
   openAddFunctionModal,
@@ -13,18 +19,28 @@ import { buildInvitationHtmlAsync } from './inviteRenderer.js';
 import { triggerDownloadFlow } from './checkout.js';
 import { audioEngine } from './audioEngine.js';
 
-function getInitialSlug() {
+function resolveInitialConfig() {
   const params = new URLSearchParams(window.location.search);
-  const t = params.get('t');
-  if (THEMES.some((x) => x.slug === t)) return t;
-  const otl = OTL_THEMES.find((x) => x.slug === t || x.id === t);
-  return otl ? otl.slug : 'rose-garden';
+  const t = params.get('t') || params.get('luxury') || '';
+  if (t) {
+    const otl = OTL_THEMES.find((x) => x.slug === t || x.id === t);
+    if (otl) return { mode: 'luxury', studioSlug: 'rose-garden', luxurySlug: otl.slug };
+    if (THEMES.some((x) => x.slug === t)) return { mode: 'studio', studioSlug: t, luxurySlug: 'otl:ruby-hour' };
+  }
+  return { mode: 'studio', studioSlug: 'rose-garden', luxurySlug: 'otl:ruby-hour' };
 }
 
-let state = createInitialState(getInitialSlug(), 'wedding');
+const bootCfg = resolveInitialConfig();
+let activeMode = bootCfg.mode;
+let studioState = createInitialState(bootCfg.studioSlug, 'wedding');
+let luxuryState = createInitialLuxuryState(bootCfg.luxurySlug);
 let isPlayingPreview = false;
 let renderSeq = 0;
 let liveTimer = null;
+
+function getActiveState() {
+  return activeMode === 'luxury' ? luxuryState : studioState;
+}
 
 function scheduleLivePreview(focusSection = null, immediate = false) {
   clearTimeout(liveTimer);
@@ -37,6 +53,13 @@ function scheduleLivePreview(focusSection = null, immediate = false) {
 
 const dselDesktop = document.getElementById('dsel');
 const dselMobile = document.getElementById('dselMobile');
+const lselDesktop = document.getElementById('lsel');
+const lselMobile = document.getElementById('lselMobile');
+const designWrap = document.getElementById('designWrap');
+const luxuryWrap = document.getElementById('luxuryWrap');
+const designWrapMobile = document.getElementById('designWrapMobile');
+const luxuryWrapMobile = document.getElementById('luxuryWrapMobile');
+const typebarEl = document.querySelector('.typebar');
 const sectionsRoot = document.getElementById('sections-root');
 const pvLive = document.getElementById('pvLive');
 const pvPlay = document.getElementById('pvPlay');
@@ -48,23 +71,65 @@ const mPvStatus = document.getElementById('mPvStatus');
 const mPlayToggle = document.getElementById('mPlayToggle');
 const mobilePreviewModal = document.getElementById('mobilePreviewModal');
 const mBadgeEmo = document.getElementById('mBadgeEmo');
+const mBadgeTxt = document.querySelector('.m-badge-txt');
 
 function populateThemeSelects() {
-  const studioOpts = THEMES.map((t) => `<option value="${t.slug}">${t.name}</option>`).join('');
-  const otlOpts = OTL_THEMES.map((t) => `<option value="${t.slug}">${t.name}</option>`).join('');
-  const optionsHtml = `
-    <optgroup label="Studio Templates (50)">${studioOpts}</optgroup>
-    <optgroup label="Luxury Collection (31)">${otlOpts}</optgroup>
+  const studioOpts = [
+    `<option value="">Studio (50)…</option>`,
+    ...THEMES.map((t) => `<option value="${t.slug}">${t.name}</option>`),
+  ].join('');
+
+  const luxWeddings = getLuxuryTemplatesByCategory('wedding');
+  const luxBirthdays = getLuxuryTemplatesByCategory('birthday');
+  const luxCards = getLuxuryTemplatesByCategory('card');
+
+  const makeOpts = (arr) => arr.map((t) => `<option value="${t.slug}">${t.name}</option>`).join('');
+  const luxuryOpts = `
+    <option value="">Luxury (31)…</option>
+    <optgroup label="Weddings & Romance (${luxWeddings.length})">${makeOpts(luxWeddings)}</optgroup>
+    <optgroup label="Birthdays & Celebrations (${luxBirthdays.length})">${makeOpts(luxBirthdays)}</optgroup>
+    <optgroup label="Greeting Cards & Albums (${luxCards.length})">${makeOpts(luxCards)}</optgroup>
   `;
-  dselDesktop.innerHTML = optionsHtml;
-  dselMobile.innerHTML = optionsHtml;
-  dselDesktop.value = state.themeSlug;
-  dselMobile.value = state.themeSlug;
+
+  dselDesktop.innerHTML = studioOpts;
+  dselMobile.innerHTML = studioOpts;
+  lselDesktop.innerHTML = luxuryOpts;
+  lselMobile.innerHTML = luxuryOpts;
+}
+
+function syncHeaderSelects() {
+  const isLux = activeMode === 'luxury';
+  dselDesktop.value = isLux ? '' : studioState.themeSlug;
+  dselMobile.value = isLux ? '' : studioState.themeSlug;
+  lselDesktop.value = isLux ? luxuryState.themeSlug : '';
+  lselMobile.value = isLux ? luxuryState.themeSlug : '';
+
+  [designWrap, designWrapMobile].forEach((w) => {
+    if (!w) return;
+    w.classList.toggle('is-active', !isLux);
+    w.classList.toggle('is-dim', isLux);
+  });
+  [luxuryWrap, luxuryWrapMobile].forEach((w) => {
+    if (!w) return;
+    w.classList.toggle('is-active', isLux);
+    w.classList.toggle('is-dim', !isLux);
+  });
+
+  if (typebarEl) typebarEl.hidden = isLux;
+  if (isLux) {
+    mBadgeEmo.textContent = luxuryState.category === 'card' ? '🎁' : (luxuryState.category === 'birthday' ? '🥂' : '💎');
+    if (mBadgeTxt) mBadgeTxt.innerHTML = 'LUXURY<br />MAKER';
+  } else {
+    const meta = EVENT_TYPE_META[studioState.eventType] || EVENT_TYPE_META.wedding;
+    mBadgeEmo.textContent = meta.emo;
+    if (mBadgeTxt) mBadgeTxt.innerHTML = 'CUSTOM<br />INVITATION';
+  }
 }
 
 async function updateLivePreview(focusSection = null) {
   const seq = ++renderSeq;
-  const html = await buildInvitationHtmlAsync(state, { mode: 'live', baseHref: window.location.origin + '/invite/' });
+  const active = getActiveState();
+  const html = await buildInvitationHtmlAsync(active, { mode: 'live', baseHref: window.location.origin + '/invite/' });
   if (seq !== renderSeq) return;
   const writePreserveScroll = (iframe) => {
     let prevScroll = 0;
@@ -119,7 +184,7 @@ async function setPlayPreview(play) {
   updateBar(mPvStatus, mPlayToggle);
 
   if (play) {
-    const playHtml = await buildInvitationHtmlAsync(state, { mode: 'play', baseHref: window.location.origin + '/invite/' });
+    const playHtml = await buildInvitationHtmlAsync(getActiveState(), { mode: 'play', baseHref: window.location.origin + '/invite/' });
     if (!isPlayingPreview) return;
     pvPlay.srcdoc = playHtml;
     pvPlay.classList.add('on');
@@ -141,68 +206,106 @@ async function setPlayPreview(play) {
   }
 }
 
+function openLuxuryFontAdapter() {
+  const adapter = {
+    themeSlug: luxuryState.themeSlug,
+    eventType: luxuryState.category === 'card' ? 'wedding' : luxuryState.category,
+    groomName: luxuryState.hero.primaryName,
+    brideName: luxuryState.hero.secondaryName,
+    childName: luxuryState.hero.primaryName,
+    displayOrder: luxuryState.hero.displayOrder === 'b' ? 'bride' : 'groom',
+    namesStyle: { ...luxuryState.hero.namesStyle },
+  };
+  openFontModal(adapter, 'namesStyle', () => {
+    luxuryState.hero.namesStyle = { ...adapter.namesStyle };
+    luxuryState.dirty.names = true;
+    renderAllForm();
+    updateLivePreview('names');
+  });
+}
+
+function openLuxuryMusicAdapter() {
+  const adapter = {
+    themeSlug: luxuryState.themeSlug,
+    music: { ...luxuryState.music },
+  };
+  openMusicModal(adapter, () => {
+    luxuryState.music = { ...adapter.music, useOriginal: false };
+    luxuryState.dirty.music = true;
+    renderAllForm();
+    updateLivePreview('music');
+  });
+}
+
 function renderAllForm() {
-  renderFormSections(sectionsRoot, state, {
+  syncHeaderSelects();
+  if (activeMode === 'luxury') {
+    renderLuxuryFormSections(sectionsRoot, luxuryState, {
+      onRerender: () => renderAllForm(),
+      onLiveChange: (sec) => {
+        if (isPlayingPreview) setPlayPreview(false);
+        scheduleLivePreview(sec, false);
+      },
+      onSwitchCategory: (cat) => {
+        const first = getLuxuryTemplatesByCategory(cat)[0];
+        if (first) switchLuxuryTheme(first.slug);
+      },
+      onOpenFontModal: openLuxuryFontAdapter,
+      onOpenMusicModal: openLuxuryMusicAdapter,
+    });
+    return;
+  }
+
+  renderFormSections(sectionsRoot, studioState, {
     onRerenderForm: () => renderAllForm(),
     onFocusSection: (sec) => scrollPreviewTo(sec),
     onLiveChange: (sec) => {
       if (isPlayingPreview) setPlayPreview(false);
       scheduleLivePreview(sec, false);
     },
-    onOpenFontModal: (targetKey) => openFontModal(state, targetKey, () => {
+    onOpenFontModal: (targetKey) => openFontModal(studioState, targetKey, () => {
       renderAllForm();
       updateLivePreview('couple');
     }),
-    onOpenDressModal: (idx) => openDressModal(state, idx, () => {
+    onOpenDressModal: (idx) => openDressModal(studioState, idx, () => {
       renderAllForm();
       updateLivePreview('functions');
     }),
-    onOpenAddFunctionModal: () => openAddFunctionModal(state, () => {
+    onOpenAddFunctionModal: () => openAddFunctionModal(studioState, () => {
       renderAllForm();
       updateLivePreview('functions');
     }),
-    onOpenPhotoCropModal: (idx) => openPhotoCropModal(state, idx, () => {
+    onOpenPhotoCropModal: (idx) => openPhotoCropModal(studioState, idx, () => {
       renderAllForm();
       updateLivePreview('photos');
     }),
-    onOpenMusicModal: () => openMusicModal(state, () => {
+    onOpenMusicModal: () => openMusicModal(studioState, () => {
       renderAllForm();
       updateLivePreview('music');
     }),
-    onOpenOgModal: () => openOgModal(state, () => {
+    onOpenOgModal: () => openOgModal(studioState, () => {
       renderAllForm();
     }),
   });
 }
 
-function switchTheme(newSlug) {
-  const prevDefs = getFaithDefaults(state.themeSlug, state.eventType);
-  state.themeSlug = newSlug;
-  dselDesktop.value = newSlug;
-  dselMobile.value = newSlug;
+function switchStudioTheme(newSlug) {
+  if (!newSlug) return;
+  const prevDefs = getFaithDefaults(studioState.themeSlug, studioState.eventType);
+  activeMode = 'studio';
+  studioState.themeSlug = newSlug;
 
   const url = new URL(window.location.href);
   url.searchParams.set('t', newSlug);
   window.history.replaceState({}, '', url.toString());
 
-  const themeObj = getTheme(newSlug);
-  if (themeObj && themeObj.isOtl && themeObj.event === 'birthday' && state.eventType !== 'birthday') {
-    switchEventType('birthday');
-    return;
-  }
-  if (themeObj && themeObj.isOtl && themeObj.event === 'wedding' && state.eventType === 'birthday') {
-    switchEventType('wedding');
-    return;
-  }
+  const nextDefs = getFaithDefaults(newSlug, studioState.eventType);
+  if (studioState.openingTitle === prevDefs.openingTitle) studioState.openingTitle = nextDefs.openingTitle;
+  if (studioState.lineAbove === prevDefs.lineAbove) studioState.lineAbove = nextDefs.lineAbove;
+  if (studioState.invitationLine === prevDefs.invitationLine) studioState.invitationLine = nextDefs.invitationLine;
 
-  const nextDefs = getFaithDefaults(newSlug, state.eventType);
-  if (state.openingTitle === prevDefs.openingTitle) state.openingTitle = nextDefs.openingTitle;
-  if (state.lineAbove === prevDefs.lineAbove) state.lineAbove = nextDefs.lineAbove;
-  if (state.invitationLine === prevDefs.invitationLine) state.invitationLine = nextDefs.invitationLine;
-
-  // Replace single un-dated default function when switching faith themes
-  if (state.eventType === 'wedding' && state.functions.length === 1 && !state.functions[0].date) {
-    state.functions = [nextDefs.defaultFn];
+  if (studioState.eventType === 'wedding' && studioState.functions.length === 1 && !studioState.functions[0].date) {
+    studioState.functions = [nextDefs.defaultFn];
   }
 
   if (isPlayingPreview) setPlayPreview(false);
@@ -210,25 +313,62 @@ function switchTheme(newSlug) {
   updateLivePreview();
 }
 
+function switchLuxuryTheme(newSlug) {
+  if (!newSlug) return;
+  const nextFresh = createInitialLuxuryState(newSlug);
+  const prev = luxuryState;
+  const sameCategory = prev.category === nextFresh.category;
+
+  // Carry over user-edited fields when switching between same-category Luxury templates
+  if (sameCategory) {
+    if (prev.dirty.names) nextFresh.hero = { ...prev.hero };
+    if (prev.dirty.forGuest) nextFresh.forGuest = prev.forGuest;
+    if (prev.dirty.letter) nextFresh.letter = { ...prev.letter };
+    if (prev.dirty.date) nextFresh.scheduleDate = { ...prev.scheduleDate };
+    if (prev.dirty.programme) nextFresh.programme = prev.programme.map((x) => ({ ...x }));
+    if (prev.dirty.venue) nextFresh.venue = { ...prev.venue };
+    if (prev.dirty.dress) nextFresh.dress = { ...prev.dress, swatches: nextFresh.dress.swatches };
+    if (prev.dirty.swatches) nextFresh.dress.swatches = prev.dress.swatches.map((x) => ({ ...x }));
+    if (prev.dirty.photos) nextFresh.photos = { ...prev.photos };
+    if (prev.dirty.detailsFaq) nextFresh.detailsFaq = prev.detailsFaq.map((x) => ({ ...x }));
+    if (prev.dirty.rsvp) nextFresh.rsvp = { ...prev.rsvp };
+    if (prev.dirty.cardExtras) nextFresh.cardExtras = { ...prev.cardExtras };
+    if (prev.dirty.music) nextFresh.music = { ...prev.music };
+    nextFresh.dirty = { ...prev.dirty };
+  }
+
+  activeMode = 'luxury';
+  luxuryState = nextFresh;
+
+  const url = new URL(window.location.href);
+  url.searchParams.set('t', newSlug);
+  window.history.replaceState({}, '', url.toString());
+
+  if (isPlayingPreview) setPlayPreview(false);
+  renderAllForm();
+  updateLivePreview();
+}
+
 function switchEventType(newType) {
-  const prevMeta = EVENT_TYPE_META[state.eventType];
-  const prevFaith = getFaithDefaults(state.themeSlug, state.eventType);
-  state.eventType = newType;
+  if (activeMode === 'luxury') return;
+  const prevMeta = EVENT_TYPE_META[studioState.eventType];
+  const prevFaith = getFaithDefaults(studioState.themeSlug, studioState.eventType);
+  studioState.eventType = newType;
 
   const nextMeta = EVENT_TYPE_META[newType];
-  const nextFaith = getFaithDefaults(state.themeSlug, newType);
+  const nextFaith = getFaithDefaults(studioState.themeSlug, newType);
 
-  if (state.openingTitle === prevFaith.openingTitle || state.openingTitle === prevMeta.openingTitle) {
-    state.openingTitle = nextFaith.openingTitle;
+  if (studioState.openingTitle === prevFaith.openingTitle || studioState.openingTitle === prevMeta.openingTitle) {
+    studioState.openingTitle = nextFaith.openingTitle;
   }
-  if (state.lineAbove === prevFaith.lineAbove || state.lineAbove === prevMeta.lineAbove) {
-    state.lineAbove = nextFaith.lineAbove;
+  if (studioState.lineAbove === prevFaith.lineAbove || studioState.lineAbove === prevMeta.lineAbove) {
+    studioState.lineAbove = nextFaith.lineAbove;
   }
-  if (state.invitationLine === prevFaith.invitationLine || state.invitationLine === prevMeta.invitationLine) {
-    state.invitationLine = nextFaith.invitationLine;
+  if (studioState.invitationLine === prevFaith.invitationLine || studioState.invitationLine === prevMeta.invitationLine) {
+    studioState.invitationLine = nextFaith.invitationLine;
   }
 
-  document.querySelectorAll('.type-btn').forEach((btn) => {
+  document.querySelectorAll('.typebar .type-btn').forEach((btn) => {
     const active = btn.getAttribute('data-type') === newType;
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-selected', String(active));
@@ -241,15 +381,20 @@ function switchEventType(newType) {
 }
 
 function resetEditor() {
-  state = createInitialState(state.themeSlug, state.eventType);
+  if (activeMode === 'luxury') {
+    luxuryState = createInitialLuxuryState(luxuryState.themeSlug);
+  } else {
+    studioState = createInitialState(studioState.themeSlug, studioState.eventType);
+  }
   if (isPlayingPreview) setPlayPreview(false);
   renderAllForm();
   updateLivePreview();
 }
 
 function jumpToField(sec, selector) {
-  if (state.collapsed[sec]) {
-    state.collapsed[sec] = false;
+  const st = getActiveState();
+  if (st.collapsed[sec]) {
+    st.collapsed[sec] = false;
     renderAllForm();
   }
   const el = document.querySelector(selector);
@@ -261,22 +406,24 @@ function jumpToField(sec, selector) {
   }
 }
 
-// Wire top controls
-dselDesktop.addEventListener('change', (e) => switchTheme(e.target.value));
-dselMobile.addEventListener('change', (e) => switchTheme(e.target.value));
+// Wire top controls: DESIGN dropdown vs LUXURY dropdown
+dselDesktop.addEventListener('change', (e) => switchStudioTheme(e.target.value));
+dselMobile.addEventListener('change', (e) => switchStudioTheme(e.target.value));
+lselDesktop.addEventListener('change', (e) => switchLuxuryTheme(e.target.value));
+lselMobile.addEventListener('change', (e) => switchLuxuryTheme(e.target.value));
 
 document.getElementById('newinv').addEventListener('click', resetEditor);
 document.getElementById('newinvMobile').addEventListener('click', resetEditor);
 
-document.querySelectorAll('.type-btn').forEach((btn) => {
+document.querySelectorAll('.typebar .type-btn').forEach((btn) => {
   btn.addEventListener('click', () => switchEventType(btn.getAttribute('data-type')));
 });
 
 playToggle.addEventListener('click', () => setPlayPreview(!isPlayingPreview));
 mPlayToggle.addEventListener('click', () => setPlayPreview(!isPlayingPreview));
 
-document.getElementById('go').addEventListener('click', () => triggerDownloadFlow(state, jumpToField));
-document.getElementById('fabDownload').addEventListener('click', () => triggerDownloadFlow(state, jumpToField));
+document.getElementById('go').addEventListener('click', () => triggerDownloadFlow(getActiveState(), jumpToField));
+document.getElementById('fabDownload').addEventListener('click', () => triggerDownloadFlow(getActiveState(), jumpToField));
 
 document.getElementById('fabPreview').addEventListener('click', () => {
   mobilePreviewModal.classList.add('open');
@@ -305,11 +452,11 @@ function updatePhoneScales() {
 
 window.addEventListener('resize', updatePhoneScales);
 
-// Listen for guest music trigger from Play preview iframe
 window.addEventListener('message', (e) => {
   if (!e.data) return;
+  const active = getActiveState();
   if (e.data.type === 'guestPlayMusic') {
-    audioEngine.playTrack(state.music);
+    audioEngine.playTrack(active.music);
   } else if (e.data.type === 'guestStopMusic') {
     audioEngine.stop();
   }

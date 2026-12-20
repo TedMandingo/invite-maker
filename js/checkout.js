@@ -32,6 +32,21 @@ function esc(v) {
 
 export function validateState(state) {
   const missing = [];
+  if (state.mode === 'luxury') {
+    if (state.category === 'card') {
+      if (!state.cardExtras?.headline?.trim()) missing.push({ label: 'Card headline', sec: 'names', selector: '#luxCardHead' });
+      if (!state.cardExtras?.recipient?.trim()) missing.push({ label: 'Recipient', sec: 'names', selector: '#luxTo' });
+    } else if (state.category === 'birthday') {
+      if (!state.hero?.primaryName?.trim()) missing.push({ label: 'Honoree name', sec: 'names', selector: '#luxP1' });
+      if (!state.scheduleDate?.mainDate) missing.push({ label: 'Event date', sec: 'date', selector: '#luxDate' });
+    } else {
+      if (!state.hero?.primaryName?.trim()) missing.push({ label: 'Partner 1 / Groom', sec: 'names', selector: '#luxP1' });
+      if (!state.hero?.secondaryName?.trim()) missing.push({ label: 'Partner 2 / Bride', sec: 'names', selector: '#luxP2' });
+      if (!state.scheduleDate?.mainDate) missing.push({ label: 'Event date', sec: 'date', selector: '#luxDate' });
+    }
+    return missing;
+  }
+
   if (state.eventType === 'wedding' || state.eventType === 'engagement') {
     const groomFirst = state.displayOrder !== 'bride';
     if (!state.groomName.trim()) {
@@ -113,50 +128,78 @@ export function triggerDownloadFlow(state, onJumpToField) {
 
 function openSummaryModal(state) {
   const theme = getTheme(state.themeSlug);
-  const typeMeta = EVENT_TYPE_META[state.eventType] || EVENT_TYPE_META.wedding;
-
-  const dateText = new Date(state.mainDate + 'T12:00:00').toLocaleDateString('en-IN', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
-
-  const rows = [
-    ['Design', theme.name],
-    ['Type', typeMeta.label],
-  ];
-
-  if (state.eventType === 'wedding' || state.eventType === 'engagement') {
-    const names = state.displayOrder === 'bride'
-      ? `${state.brideName} & ${state.groomName}`
-      : `${state.groomName} & ${state.brideName}`;
-    rows.push(['Names', names]);
-    rows.push(['Son of', state.groomParents]);
-    rows.push(['Daughter of', state.brideParents]);
-  } else if (state.eventType === 'birthday') {
-    rows.push(['Name', state.childName]);
-    rows.push([state.childRelation, state.childParents]);
-  } else {
-    rows.push(['Family', state.familyName]);
-    rows.push(['Hosts', state.familyHosts]);
-  }
-
-  rows.push(['Main date', dateText]);
-  if (state.venueName || state.venueAddress) {
-    rows.push(['Venue', [state.venueName, state.venueAddress].filter(Boolean).join(', ')]);
-  }
-  rows.push(['Photos', `${state.photos.length} photo${state.photos.length === 1 ? '' : 's'}`]);
-  rows.push(['Music', `${state.music.title} · ${state.music.artist}`]);
-
+  let rows = [];
   const warnings = [];
-  if (state.eventType === 'wedding') {
-    state.functions.filter((f) => !f.date).forEach((f) => {
-      warnings.push(`“${f.name}” has no date and will be skipped.`);
+
+  if (state.mode === 'luxury') {
+    const catLabel = state.category === 'card' ? 'Luxury Greeting Card' : (state.category === 'birthday' ? 'Luxury Birthday' : 'Luxury Wedding');
+    rows = [
+      ['Luxury Design', theme.name],
+      ['Category', catLabel],
+    ];
+    if (state.category === 'card') {
+      rows.push(['Headline', state.cardExtras?.headline || '']);
+      rows.push(['To / From', `${state.cardExtras?.recipient || ''} / ${state.cardExtras?.sender || ''}`]);
+    } else {
+      const names = state.category === 'birthday'
+        ? state.hero.primaryName
+        : `${state.hero.primaryName} & ${state.hero.secondaryName}`;
+      rows.push(['Names', names]);
+      if (state.scheduleDate?.mainDate) {
+        rows.push(['Date', state.scheduleDate.mainDate]);
+      }
+      if (state.venue?.name || state.venue?.address) {
+        rows.push(['Venue', [state.venue.name, state.venue.address].filter(Boolean).join(', ')]);
+      }
+      rows.push(['Programme', `${state.programme?.length || 0} milestones`]);
+      rows.push(['RSVP', state.rsvp?.enabled ? 'Enabled' : 'Hidden']);
+    }
+    rows.push(['Audio', state.music?.useOriginal ? 'Design Original Score' : (state.music?.title || 'Custom')]);
+  } else {
+    const typeMeta = EVENT_TYPE_META[state.eventType] || EVENT_TYPE_META.wedding;
+
+    const dateText = new Date(state.mainDate + 'T12:00:00').toLocaleDateString('en-IN', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
     });
-  }
-  if (!state.venueName.trim() && !state.venueAddress.trim()) {
-    warnings.push('No venue added, so the location section is hidden.');
+
+    rows = [
+      ['Design', theme.name],
+      ['Type', typeMeta.label],
+    ];
+
+    if (state.eventType === 'wedding' || state.eventType === 'engagement') {
+      const names = state.displayOrder === 'bride'
+        ? `${state.brideName} & ${state.groomName}`
+        : `${state.groomName} & ${state.brideName}`;
+      rows.push(['Names', names]);
+      rows.push(['Son of', state.groomParents]);
+      rows.push(['Daughter of', state.brideParents]);
+    } else if (state.eventType === 'birthday') {
+      rows.push(['Name', state.childName]);
+      rows.push([state.childRelation, state.childParents]);
+    } else {
+      rows.push(['Family', state.familyName]);
+      rows.push(['Hosts', state.familyHosts]);
+    }
+
+    rows.push(['Main date', dateText]);
+    if (state.venueName || state.venueAddress) {
+      rows.push(['Venue', [state.venueName, state.venueAddress].filter(Boolean).join(', ')]);
+    }
+    rows.push(['Photos', `${state.photos.length} photo${state.photos.length === 1 ? '' : 's'}`]);
+    rows.push(['Music', `${state.music.title} · ${state.music.artist}`]);
+
+    if (state.eventType === 'wedding') {
+      state.functions.filter((f) => !f.date).forEach((f) => {
+        warnings.push(`“${f.name}” has no date and will be skipped.`);
+      });
+    }
+    if (!state.venueName.trim() && !state.venueAddress.trim()) {
+      warnings.push('No venue added, so the location section is hidden.');
+    }
   }
 
   openModal({
@@ -214,19 +257,31 @@ async function buildAndDownloadZip(state) {
     entries.push({ name: p, data: bytes });
   };
 
-  if (state.cover.src) await addAsset('cover', 'cover', state.cover.src);
-  if (state.customLogoSrc) await addAsset('logo', 'logo', state.customLogoSrc);
-  const ogSource = state.og.dataUrl || state.og.defaultSrc;
-  if (ogSource) await addAsset('og', 'og-image', ogSource);
+  if (state.mode === 'luxury') {
+    if (state.photos?.portraitSrc) await addAsset('luxPortrait', 'custom-portrait', state.photos.portraitSrc);
+    if (state.photos?.venueSrc) await addAsset('luxVenue', 'custom-venue', state.photos.venueSrc);
+    const ogSource = state.og?.dataUrl || state.og?.defaultSrc;
+    if (ogSource) await addAsset('og', 'og-image', ogSource);
+    if (state.music && !state.music.useOriginal) {
+      const track = MUSIC_TRACKS.find((t) => t.id === state.music.trackId);
+      const audioUrl = state.music.customSrc || (track ? track.file : '');
+      if (audioUrl) await addAsset('audio', 'music', audioUrl);
+    }
+  } else {
+    if (state.cover.src) await addAsset('cover', 'cover', state.cover.src);
+    if (state.customLogoSrc) await addAsset('logo', 'logo', state.customLogoSrc);
+    const ogSource = state.og.dataUrl || state.og.defaultSrc;
+    if (ogSource) await addAsset('og', 'og-image', ogSource);
 
-  for (let i = 0; i < state.photos.length; i++) {
-    await addAsset(`photo_${i}`, `photo-${i + 1}`, state.photos[i].src);
-  }
+    for (let i = 0; i < state.photos.length; i++) {
+      await addAsset(`photo_${i}`, `photo-${i + 1}`, state.photos[i].src);
+    }
 
-  const track = MUSIC_TRACKS.find((t) => t.id === state.music.trackId);
-  const audioUrl = state.music.customSrc || (track ? track.file : '');
-  if (audioUrl) {
-    await addAsset('audio', 'music', audioUrl);
+    const track = MUSIC_TRACKS.find((t) => t.id === state.music.trackId);
+    const audioUrl = state.music.customSrc || (track ? track.file : '');
+    if (audioUrl) {
+      await addAsset('audio', 'music', audioUrl);
+    }
   }
 
   const html = await buildInvitationHtmlAsync(state, { mode: 'play', isExport: true, assetMap });

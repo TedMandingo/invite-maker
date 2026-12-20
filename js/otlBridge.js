@@ -1,12 +1,13 @@
 (function () {
   var C = window.INV;
-  if (!C) return;
+  var L = window.LUX;
+  if (!C && !L) return;
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
 
-  // 1. Live edit fast-open mode: skip opening video gates so invitation body is immediately visible
-  if (C._edit) {
+  // 1. Live edit fast-open mode: skip opening video/loader gates so invitation body is immediately visible
+  if ((C && C._edit) || (L && L._edit)) {
     var st = window.setTimeout;
     window.setTimeout = function (fn, ms) {
       var args = [].slice.call(arguments, 2);
@@ -26,7 +27,7 @@
     var autoOpen = function () {
       document.documentElement.classList.remove('invitation-preparing', 'loading', 'locked', 'is-locked');
       document.body.classList.remove('locked', 'is-locked', 'intro-playing');
-      ['#skip', '#open', '.skip', '.skip-btn', '#open-card'].forEach(function (sel) {
+      ['#skip', '#open', '.skip', '.skip-btn', '#open-card', '#unwrap'].forEach(function (sel) {
         var btn = $(sel);
         if (btn && typeof btn.click === 'function') {
           try { btn.click(); } catch (e) {}
@@ -38,92 +39,336 @@
     else autoOpen();
   }
 
+  function formatReadableDate(iso, timeStr) {
+    if (!iso) return '';
+    var d = new Date(iso + 'T12:00:00');
+    if (isNaN(d.getTime())) return iso;
+    var wd = d.toLocaleDateString('en-US', { weekday: 'long' });
+    var mo = d.toLocaleDateString('en-US', { month: 'long' });
+    var day = d.getDate();
+    var yr = d.getFullYear();
+    var out = wd + ', ' + day + ' ' + mo + ' ' + yr;
+    if (timeStr) out += ' · ' + timeStr;
+    return out;
+  }
+
   function applyCustomizations() {
-    // Names override when user entered custom names
-    if (C._dirtyNames && C.name1) {
-      var fullNames = C.name2 ? (C.name1 + ' & ' + C.name2) : C.name1;
-      var n1El = $('.hero__n--1');
-      var n2El = $('.hero__n--2');
-      if (n1El && n2El) {
-        n1El.textContent = C.name1;
-        n2El.textContent = C.name2 || '';
-      } else {
-        var h1 = $('h1') || $('.names') || $('.hero-names') || $('#n1');
-        if (h1) h1.textContent = fullNames;
-      }
-      $$('.letter__sig, .sig, .signature, .love .s').forEach(function (el) {
-        el.textContent = fullNames;
+    var dirty = (L && L.dirty) || {};
+    var isCard = L && L.category === 'card';
+
+    // Hide any embedded OTL marketing/manager widgets inside raw template HTML (e.g. laylat-al-omr)
+    var cleanupCss = document.createElement('style');
+    cleanupCss.textContent = '#otl-mgr,#otl-clients-capture,#otl-request,.otl-legal{display:none!important}';
+    document.head.appendChild(cleanupCss);
+
+    // A. Guest envelope personalization banner (#forGuest, #coverTo, #letterTo, #introTo)
+    if (L && dirty.forGuest && L.forGuest && L.forGuest.trim()) {
+      $$('#forGuest, #heroFor, #coverTo, #letterTo, #introTo, .for-guest').forEach(function (el) {
+        el.textContent = L.forGuest.trim();
+        el.hidden = false;
+        if (el.style) el.style.display = '';
       });
-      var mono = $('.monogram');
-      if (mono && C.name1 && C.name2) {
-        mono.innerHTML = C.name1[0].toUpperCase() + '<i>&amp;</i>' + C.name2[0].toUpperCase();
-      }
-      if (C.title) document.title = C.title;
     }
 
-    // Typography & colour overrides
-    var styleRules = [];
-    if (C._namesStyle) {
-      var ns = C._namesStyle;
-      if (ns.font) styleRules.push('h1,.names,.hero-names,#n1,#n2{font-family:' + ns.font + '!important}');
-      if (ns.bold) styleRules.push('h1,.names,.hero-names,#n1,#n2{font-weight:700!important}');
-      if (ns.italic) styleRules.push('h1,.names,.hero-names,#n1,#n2{font-style:italic!important}');
-      if (ns.color) styleRules.push('h1,.names,.hero-names,#n1,#n2{color:' + ns.color + '!important;-webkit-text-fill-color:' + ns.color + '!important}');
+    // B. Hero Names / Recipients / Monogram / Typography
+    var name1 = L && L.hero ? (L.hero.displayOrder === 'b' ? L.hero.secondaryName : L.hero.primaryName) : (C && C.name1);
+    var name2 = L && L.hero ? (L.hero.displayOrder === 'b' ? L.hero.primaryName : L.hero.secondaryName) : (C && C.name2);
+    var namesDirty = (L && dirty.names) || (C && C._dirtyNames);
+
+    if (namesDirty && !isCard && name1) {
+      var isBday = L && L.category === 'birthday';
+      var fullNames = (!isBday && name2) ? (name1 + ' & ' + name2) : name1;
+      var n1El = $('.hero__n--1');
+      var n2El = $('.hero__n--2');
+      if (n1El && n2El && !isBday) {
+        n1El.textContent = name1;
+        n2El.textContent = name2 || '';
+      } else {
+        var h1 = $('h1') || $('.names') || $('.hero-names') || $('#n1');
+        if (h1) h1.textContent = (isBday && L.hero.milestoneHeadline) ? L.hero.milestoneHeadline : fullNames;
+      }
+      $$('.letter__sig, .sig, .signature strong, .love .s').forEach(function (el) {
+        el.textContent = (L && L.letter && L.letter.signature) || fullNames;
+      });
+      var mono = $('.monogram');
+      if (mono) {
+        if (L && L.hero && L.hero.monogram) mono.innerHTML = L.hero.monogram.replace(/&/g, '<i>&amp;</i>');
+        else if (name1 && name2 && !isBday) mono.innerHTML = name1[0].toUpperCase() + '<i>&amp;</i>' + name2[0].toUpperCase();
+      }
+      if (L && L.hero) {
+        if (L.hero.eyebrow) {
+          var eye = $('.hero__eye, .hero-eyebrow, .first__eyebrow');
+          if (eye) eye.textContent = L.hero.eyebrow;
+        }
+        if (L.hero.subtitle) {
+          var sub = $('#inv, .hero-sub, .subtitle, .first__sub');
+          if (sub) sub.textContent = L.hero.subtitle;
+        }
+      }
+      if (C && C.title) document.title = C.title;
     }
-    if (styleRules.length) {
+
+    // Hero Font & Color overrides
+    var ns = (L && L.hero && L.hero.namesStyle) || (C && C._namesStyle);
+    if (ns && (ns.font || ns.bold || ns.italic || ns.color)) {
+      var styleRules = [];
+      var target = 'h1,.hero__n--1,.hero__n--2,.names,.hero-names,#n1,#n2';
+      if (ns.font) styleRules.push(target + '{font-family:' + ns.font + '!important}');
+      if (ns.bold) styleRules.push(target + '{font-weight:700!important}');
+      if (ns.italic) styleRules.push(target + '{font-style:italic!important}');
+      if (ns.color) styleRules.push(target + '{color:' + ns.color + '!important;-webkit-text-fill-color:' + ns.color + '!important}');
       var sEl = document.createElement('style');
       sEl.textContent = styleRules.join('');
       document.head.appendChild(sEl);
     }
 
-    // Welcome / Invitation text override when dirty
-    if (C._dirtyWelcome && C.welcome) {
+    // C. Personal Envelope Letter & Quote
+    if (L && dirty.letter && L.letter) {
+      if (L.letter.heading) {
+        var lh = $('#letter h2, .letter-chapter h2, .letter-section h2, #note h2, #letter-title');
+        if (lh) lh.textContent = L.letter.heading;
+      }
+      if (L.letter.body) {
+        var paras = $$('#letter p:not(.folio):not(.letter__sig), .letter-copy p, #note p, .christmas-letter p, .personal-note p');
+        if (paras.length) {
+          paras[0].textContent = L.letter.body;
+          for (var pi = 1; pi < paras.length; pi++) paras[pi].style.display = 'none';
+        }
+      }
+      if (L.letter.signature) {
+        $$('.letter__sig, .sig, .signature strong, .love .s').forEach(function (el) {
+          el.textContent = L.letter.signature;
+        });
+      }
+      if (L.letter.promiseQuote) {
+        var qp = $('#promise p, #written-promise p, .blessing p');
+        if (qp) qp.textContent = L.letter.promiseQuote;
+      }
+    } else if (C && C._dirtyWelcome && C.welcome) {
       var noteEl = $('#letter p, #note p, .letter-copy p, .welcome p');
       if (noteEl) noteEl.textContent = C.welcome;
     }
-    if (C._dirtyInvite && C.invite) {
-      var invEl = $('#inv, .hero-sub, .subtitle');
-      if (invEl) invEl.textContent = C.invite;
-    }
 
-    // Main Date + Calendar override when dirty
-    if (C._dirtyDate && C.dc) {
-      var dStr = [C.dc.wd, C.dc.dd, C.dc.mo, C.dc.yr].filter(Boolean).join(' ');
-      var dtEl = $('#sealDate, #revealDate, #date .date-text, .date-value');
-      if (dtEl && dStr) dtEl.textContent = dStr;
-      if (C.cal) {
-        $$('a[href*="calendar.google.com"]').forEach(function (a) { a.href = C.cal; });
+    // D. Greeting Card Specific Customization
+    if (isCard && L && L.cardExtras) {
+      var ce = L.cardExtras;
+      if (dirty.cardExtras || dirty.names) {
+        if (ce.headline) {
+          $$('#greeting h1, h1, #letter-title, #album-name').forEach(function (h) { h.textContent = ce.headline; });
+        }
+        if (ce.recipient) {
+          $$('.personal-note h2, .tag-name').forEach(function (el) { el.textContent = 'Dearest ' + ce.recipient + ','; });
+        }
+        if (ce.sender) {
+          $$('.signature strong, #from').forEach(function (el) { el.textContent = ce.sender; });
+        }
+        if (ce.wishPrompt) {
+          var wm = $('#wish-message, .coffee-title');
+          if (wm) wm.textContent = ce.wishPrompt;
+        }
+        if (ce.giftTitle) {
+          var gt = $('#gifts-title, .gift-kind');
+          if (gt) gt.textContent = ce.giftTitle;
+        }
+        if (ce.voucherCode) {
+          var vc = $('#gift-code');
+          if (vc) vc.textContent = ce.voucherCode;
+        }
       }
     }
 
-    // Venue + Google Maps override when dirty
-    if (C._dirtyVenue && C.venue && (C.venue.name || C.venue.addr)) {
-      var vTitle = $('#venue h2, #venue .vname, #location .vname, #route .place-name');
-      if (vTitle && C.venue.name) vTitle.textContent = C.venue.name;
-      var vAddr = $('#venue .addr, #location .addr, #route .addr');
-      if (vAddr && C.venue.addr) vAddr.textContent = C.venue.addr;
-      var q = [C.venue.name, C.venue.addr, C.venue.city].filter(Boolean).join(', ');
-      var gUrl = C.venue.map || ('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q));
-      $$('a[href*="google.com/maps"], a[href*="maps.app.goo.gl"], #map').forEach(function (a) {
-        if (a.tagName === 'A') { a.href = gUrl; a.target = '_blank'; a.rel = 'noopener'; }
+    // E. Main Date, Calendar & Countdown
+    var dateIso = (L && L.scheduleDate && L.scheduleDate.mainDate) || '';
+    var timeStr = (L && L.scheduleDate && L.scheduleDate.mainTime) || '';
+    var customDateTxt = L && L.scheduleDate && L.scheduleDate.dateLabel ? L.scheduleDate.dateLabel.trim() : '';
+    var showCd = L && L.scheduleDate ? L.scheduleDate.showCountdown !== false : true;
+    var showCal = L && L.scheduleDate ? L.scheduleDate.showCalendar !== false : true;
+
+    if ((L && dirty.date && (dateIso || customDateTxt)) || (C && C._dirtyDate && C.dc)) {
+      var formatted = customDateTxt || formatReadableDate(dateIso, timeStr);
+      if (dateIso) {
+        var dtObj = new Date(dateIso + 'T12:00:00');
+        if (!isNaN(dtObj.getTime())) {
+          var wd = dtObj.toLocaleDateString('en-US', { weekday: 'long' });
+          var mo = dtObj.toLocaleDateString('en-US', { month: 'long' });
+          var dy = String(dtObj.getDate());
+          var yr = String(dtObj.getFullYear());
+          if ($('#weekday')) $('#weekday').textContent = wd;
+          if ($('#day')) $('#day').textContent = dy;
+          if ($('#dayNumber')) $('#dayNumber').textContent = dy;
+          if ($('#dateMonth')) $('#dateMonth').textContent = mo + ' ' + yr;
+          if ($('#dateHour') && timeStr) $('#dateHour').textContent = timeStr;
+          if ($('#calM')) $('#calM').textContent = mo;
+          if ($('#calY')) $('#calY').textContent = yr;
+          if ($('#luxMonth')) $('#luxMonth').textContent = mo;
+          if ($('#luxYear')) $('#luxYear').textContent = yr;
+        }
+      }
+      if (formatted) {
+        $$('.hero__date, .hero-date, [data-date-short], #sealDate, #revealDate, .arch__date, .h__date, .dance-date').forEach(function (el) {
+          el.textContent = formatted;
+        });
+      }
+      if (C && C.cal) {
+        $$('a[href*="calendar.google.com"]').forEach(function (a) { a.href = C.cal; });
+      }
+    }
+    if (L && !showCd) {
+      $$('#countdown, #cd, [data-block="countdown"]').forEach(function (el) { el.style.display = 'none'; });
+    }
+    if (L && !showCal) {
+      $$('#calAdd, #calendar, #calBtn').forEach(function (el) { el.style.display = 'none'; });
+    }
+
+    // F. Evening Programme / Timeline Milestones
+    if (L && dirty.programme && Array.isArray(L.programme) && L.programme.length) {
+      var listItems = $$('.plan li, .steps li, .programme-folio .programme-leaf, .fan-stage .fan-leaf, #evTrack .sc, #eve .eve__item, .tl .tl__item, .dance-card .dance-item');
+      listItems.forEach(function (el, idx) {
+        var item = L.programme[idx];
+        if (!item) { el.style.display = 'none'; return; }
+        el.style.display = '';
+        var tEl = $('time, .sc__t, .time, .leaf-time, .moment-time, strong', el);
+        var hEl = $('b, h3, .sc__h, .leaf-title, .moment-title', el);
+        var dEl = $('span, p, .sc__d, .leaf-note, .moment-note', el);
+        if (tEl && item.time) tEl.textContent = item.time;
+        if (hEl && item.title) hEl.textContent = item.title;
+        if (dEl && dEl !== hEl && dEl !== tEl && item.note) dEl.textContent = item.note;
       });
     }
 
-    // Custom Music override
-    if (C._dirtySong && C.song) {
-      $$('audio').forEach(function (aud) {
-        if (!/friction/i.test(aud.src || '')) {
-          aud.src = C.song;
+    // G. Venue & Interactive Google Maps Route
+    var vName = (L && L.venue && L.venue.name) || (C && C.venue && C.venue.name) || '';
+    var vAddr = (L && L.venue && L.venue.address) || (C && C.venue && C.venue.addr) || '';
+    var vMap = (L && L.venue && L.venue.mapsLink) || (C && C.venue && C.venue.map) || '';
+    if ((L && dirty.venue) || (C && C._dirtyVenue)) {
+      if (vName) {
+        $$('#venueName, .venue__name, .vname, .place-name, #venue h3, #location h3, #spot h2, .spot__txt h2, .hero__place, .first__place').forEach(function (el) {
+          el.textContent = vName;
+        });
+      }
+      if (vAddr) {
+        $$('#venueAddress, .v-addr, .addr, .venue__a, .venue-address, .venue-location').forEach(function (el) {
+          el.textContent = vAddr;
+        });
+      }
+      var query = [vName, vAddr].filter(Boolean).join(', ');
+      var gUrl = vMap || ('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query));
+      $$('a[href*="google.com/maps"], a[href*="maps.app.goo.gl"], #route, #map').forEach(function (el) {
+        if (el.tagName === 'A') {
+          el.href = gUrl;
+          el.target = '_blank';
+          el.rel = 'noopener';
         }
       });
     }
 
-    // Inject universal centering & responsive fit CSS
+    // H. Dress Code & Swatches
+    if (L && (dirty.dress || dirty.swatches) && L.dress) {
+      if (L.dress.heading) {
+        $$('#swName, [data-block="dress"] .sub, #dress .mood-card h3, #dress-title').forEach(function (el) {
+          el.textContent = L.dress.heading;
+        });
+      }
+      if (L.dress.note) {
+        $$('#dress p:not(.folio), #attire .fabric-note, #dress-code > p').forEach(function (el) {
+          el.textContent = L.dress.note;
+        });
+      }
+      if (Array.isArray(L.dress.swatches) && L.dress.swatches.length) {
+        var swEls = $$('.swatches .swatch, .shades__l li, .sw .sw-dot, .palette .dot, .pal .dot');
+        swEls.forEach(function (el, idx) {
+          var sw = L.dress.swatches[idx];
+          if (!sw) return;
+          if (el.tagName === 'LI') {
+            el.style.setProperty('--c', sw.hex);
+            var sp = $('span', el);
+            var ii = $('i', el);
+            if (sp) sp.textContent = sw.label || sw.hex;
+            if (ii) ii.style.backgroundColor = sw.hex;
+          } else {
+            el.style.background = sw.hex;
+            el.style.backgroundColor = sw.hex;
+            el.title = sw.label || '';
+          }
+        });
+      }
+    }
+
+    // I. Custom Photography Replacement
+    if (L && dirty.photos && L.photos) {
+      if (L.photos.portraitSrc) {
+        $$('.portrait img, .locket-portrait, .letter__ph img, .couple img, [data-photo-slot] img').forEach(function (img) {
+          img.src = L.photos.portraitSrc;
+        });
+      }
+      if (L.photos.venueSrc) {
+        $$('#venueF img, .venue img, .venue-diorama img, .venue-postcard img, .venue-picture img').forEach(function (img) {
+          img.src = L.photos.venueSrc;
+        });
+        var spotPh = $('#spotPh');
+        if (spotPh) spotPh.style.backgroundImage = 'url(' + L.photos.venueSrc + ')';
+      }
+    }
+
+    // J. Good to know / Wishes & FAQ
+    if (L && dirty.detailsFaq && Array.isArray(L.detailsFaq)) {
+      var faqItems = $$('[data-block="faq"] details, .faq details, [data-block="details"] details, .cloche-notes .note-btn');
+      faqItems.forEach(function (el, idx) {
+        var item = L.detailsFaq[idx];
+        if (!item) { el.style.display = 'none'; return; }
+        el.style.display = '';
+        var sum = $('summary, strong, h3', el);
+        var p = $('p, .faq-a', el);
+        if (sum && item.title) sum.textContent = item.title;
+        if (p && item.text) p.textContent = item.text;
+      });
+    }
+
+    // K. Interactive RSVP Configurator
+    if (L && dirty.rsvp && L.rsvp) {
+      $$('#rsvp, [data-block="rsvp"]').forEach(function (sec) {
+        sec.style.display = L.rsvp.enabled ? '' : 'none';
+      });
+      if (L.rsvp.enabled) {
+        if (L.rsvp.heading) {
+          var rh = $('#rsvp h2, #rsvp-title');
+          if (rh) rh.textContent = L.rsvp.heading;
+        }
+        if (L.rsvp.thanksMessage) {
+          var dt = $('#doneP, #thanksText, #thP');
+          if (dt) dt.textContent = L.rsvp.thanksMessage;
+        }
+        $$('#plus, [name="plus"]').forEach(function (el) {
+          var row = el.closest('label, .row, .f, div');
+          if (row) row.style.display = L.rsvp.allowPlusOne ? '' : 'none';
+        });
+        $$('#food, [name="food"], [name="menu"], [name="dietary"]').forEach(function (el) {
+          var row = el.closest('label, fieldset, .row, .f, div');
+          if (row) row.style.display = L.rsvp.allowDietary ? '' : 'none';
+        });
+        $$('#song, [name="song"]').forEach(function (el) {
+          var row = el.closest('label, .row, .f, div');
+          if (row) row.style.display = L.rsvp.allowSong ? '' : 'none';
+        });
+      }
+    }
+
+    // L. Custom Music Override
+    var customSong = (L && L.music && !L.music.useOriginal && C && C.song) ? C.song : (C && C._dirtySong && C.song ? C.song : '');
+    if (customSong) {
+      $$('audio').forEach(function (aud) {
+        if (!/friction/i.test(aud.src || '')) {
+          aud.src = customSong;
+        }
+      });
+    }
+
+    // M. Inject universal centering & responsive fit CSS
     var fitCss = document.createElement('style');
     fitCss.textContent = 'html,body{max-width:100%!important;overflow-x:hidden!important}main,.page,.invitation,.wrap{margin-left:auto!important;margin-right:auto!important}';
     document.head.appendChild(fitCss);
 
-    // Inject WhatsApp +254725205996 footer (idempotent)
+    // N. Inject WhatsApp +254725205996 footer (idempotent)
     if (!document.querySelector('.akf')) {
       var bodyBg = getComputedStyle(document.body).backgroundColor || '';
       var rgb = (bodyBg.match(/\d+/g) || [250, 245, 240]).map(Number);
@@ -153,11 +398,19 @@
     if (!e.data || e.data.type !== 'scrollTo') return;
     var map = {
       opening: 'h1,header,#front,#invitation',
-      couple: 'h1,.names,.hero-names',
-      date: '#date,#sealDate,.date-section',
-      functions: '#programme,#eve,#evening,.timeline',
-      venue: '#venue,#location,#route,#map',
-      photos: '#letter,#gallery,.album',
+      names: 'h1,.hero__n--1,.names,.hero-names',
+      couple: 'h1,.hero__n--1,.names,.hero-names',
+      letter: '#letter,.letter-section,.christmas-letter,#promise',
+      date: '#date,#sealDate,.date-section,#calendar',
+      programme: '#programme,#eve,#evening,#dance-card,.timeline',
+      functions: '#programme,#eve,#evening,#dance-card,.timeline',
+      venue: '#venue,#location,#route,#map,#spot',
+      dress: '#dress,#attire,#shades,#dress-code,[data-block="dress"]',
+      photos: '.portrait,#venueF,.locket,#album',
+      faq: '[data-block="faq"],.faq,#guest-notes,[data-block="details"]',
+      rsvp: '#rsvp,[data-block="rsvp"]',
+      cardExtras: '#wish,#gifts,#gifts-title,.wish-card',
+      music: 'audio,#musicDock,#sound',
       welcome: '#rsvp,.bye,footer.akf'
     };
     var sel = map[e.data.section] || 'h1';

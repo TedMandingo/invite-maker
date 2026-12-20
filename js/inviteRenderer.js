@@ -220,8 +220,8 @@ function buildInvConfig(state, mode, isExport, assetMap) {
 export async function buildInvitationHtmlAsync(state, options = {}) {
   const { mode = 'live', isExport = false, assetMap = null, baseHref = '' } = options;
 
-  if (state.themeSlug.startsWith('otl:')) {
-    const id = state.themeSlug.slice(4);
+  if (state.mode === 'luxury' || state.themeSlug.startsWith('otl:')) {
+    const id = state.templateId || state.themeSlug.slice(4);
     if (!otlHtmlCache[id]) {
       const res = await fetch(`./otl/sites/${id}/index.html?raw=1`);
       otlHtmlCache[id] = await res.text();
@@ -231,17 +231,68 @@ export async function buildInvitationHtmlAsync(state, options = {}) {
       otlBridgeCache = await res.text();
     }
 
-    const C = buildInvConfig(state, mode, isExport, assetMap);
-    C._dirtyNames = Boolean(state.groomName.trim() || state.brideName.trim() || state.childName.trim() || state.familyName.trim());
-    C._dirtyDate = Boolean(state.mainDate);
-    C._dirtyVenue = Boolean(state.venueName.trim() || state.venueAddress.trim());
-    C._dirtyWelcome = Boolean(state.welcomeMsg && state.welcomeMsg !== 'We look forward to welcoming you');
-    C._dirtyInvite = Boolean(state.invitationLine && state.invitationLine !== 'request the pleasure of your company at their wedding');
-    C._dirtySong = Boolean(state.music && (state.music.customSrc || state.music.trackId !== 'a-thousand-years'));
-    C._namesStyle = state.namesStyle;
+    const resolveUrl = (key, raw) => (assetMap && assetMap[key] ? assetMap[key] : raw);
+    let C;
+    let luxPayload = null;
+
+    if (state.mode === 'luxury') {
+      const p1 = state.hero?.displayOrder === 'b' ? state.hero.secondaryName : state.hero?.primaryName;
+      const p2 = state.hero?.displayOrder === 'b' ? state.hero.primaryName : state.hero?.secondaryName;
+      const titleName = state.category === 'card'
+        ? (state.cardExtras?.headline || 'Luxury Greeting Card')
+        : (state.category === 'birthday' ? (state.hero?.milestoneHeadline || p1 || 'Celebration') : `${p1 || ''} & ${p2 || ''}`.replace(/^\s*&\s*|\s*&\s*$/g, ''));
+      const dt = state.scheduleDate?.mainDate || '';
+      const calTitle = titleName || 'Luxury Invitation';
+      const loc = [state.venue?.name, state.venue?.address].filter(Boolean).join(', ');
+      const cal = (dt && state.scheduleDate?.showCalendar)
+        ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(calTitle)}&dates=${dt.replace(/-/g, '')}/${dt.replace(/-/g, '')}&location=${encodeURIComponent(loc)}&details=${encodeURIComponent(state.hero?.subtitle || '')}`
+        : '';
+
+      const track = MUSIC_TRACKS.find((t) => t.id === state.music?.trackId) || MUSIC_TRACKS[0];
+      const songUrl = state.music?.useOriginal
+        ? ''
+        : (isExport ? resolveUrl('audio', track.file) : (state.music?.customSrc || track.file));
+
+      C = {
+        _edit: mode === 'live' && !isExport,
+        title: titleName,
+        name1: p1 || '',
+        name2: p2 || '',
+        dc: formatDateParts(dt, state.scheduleDate?.mainTime || '', ''),
+        cal,
+        venue: {
+          name: state.venue?.name || '',
+          addr: state.venue?.address || '',
+          map: state.venue?.mapsLink || '',
+        },
+        song: songUrl,
+        _dirtySong: Boolean(state.music && !state.music.useOriginal && songUrl),
+        _namesStyle: state.hero?.namesStyle || null,
+      };
+
+      luxPayload = {
+        ...state,
+        _edit: mode === 'live' && !isExport,
+        photos: {
+          ...state.photos,
+          portraitSrc: state.photos?.portraitSrc ? resolveUrl('luxPortrait', state.photos.portraitSrc) : '',
+          venueSrc: state.photos?.venueSrc ? resolveUrl('luxVenue', state.photos.venueSrc) : '',
+        },
+      };
+    } else {
+      C = buildInvConfig(state, mode, isExport, assetMap);
+      C._dirtyNames = Boolean(state.groomName.trim() || state.brideName.trim() || state.childName.trim() || state.familyName.trim());
+      C._dirtyDate = Boolean(state.mainDate);
+      C._dirtyVenue = Boolean(state.venueName.trim() || state.venueAddress.trim());
+      C._dirtyWelcome = Boolean(state.welcomeMsg && state.welcomeMsg !== 'We look forward to welcoming you');
+      C._dirtyInvite = Boolean(state.invitationLine && state.invitationLine !== 'request the pleasure of your company at their wedding');
+      C._dirtySong = Boolean(state.music && (state.music.customSrc || state.music.trackId !== 'a-thousand-years'));
+      C._namesStyle = state.namesStyle;
+    }
 
     const baseTag = !isExport ? `<base href="${window.location.origin}/invite/otl/sites/${id}/" />` : '';
-    const injectHead = `${baseTag}<script>window.INV=${JSON.stringify(C)};</script><script>${otlBridgeCache}</script>`;
+    const luxScript = luxPayload ? `<script>window.LUX=${JSON.stringify(luxPayload)};</script>` : '';
+    const injectHead = `${baseTag}<script>window.INV=${JSON.stringify(C)};</script>${luxScript}<script>${otlBridgeCache}</script>`;
     return otlHtmlCache[id].replace(/<head([^>]*)>/i, (m) => `${m}${injectHead}`);
   }
 

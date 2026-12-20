@@ -19,7 +19,7 @@
         <span class="m-badge-txt">CUSTOM<br />INVITATION</span>
       </div>
 
-      <a class="brand" href="/invite/#ready" title="Browse all 50 invite designs">
+      <a class="brand" href="/invite/#ready" title="Browse all 81 invite designs">
         <span class="avatar">
           <img src="./images/icon-192.png" alt="aikathekedaar" width="30" height="30" style="width:100%;height:100%;object-fit:cover;display:block;" />
         </span>
@@ -34,9 +34,13 @@
       </a>
 
       <div class="bar-actions-right">
-        <div class="design-wrap desktop-only">
+        <div class="design-wrap desktop-only" id="designWrap">
           <label for="dsel" class="dsel-lbl">DESIGN</label>
           <select id="dsel" aria-label="Design theme"></select>
+        </div>
+        <div class="design-wrap desktop-only luxury-wrap" id="luxuryWrap">
+          <label for="lsel" class="dsel-lbl dsel-lbl-luxury">LUXURY</label>
+          <select id="lsel" aria-label="Luxury template"></select>
         </div>
         <button type="button" id="newinv" class="btn-outline desktop-only" title="Reset form to design defaults">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -63,9 +67,13 @@
     </div>
 
     <div class="bar-mobile-row">
-      <div class="design-wrap">
+      <div class="design-wrap" id="designWrapMobile">
         <label for="dselMobile" class="dsel-lbl">DESIGN</label>
         <select id="dselMobile" aria-label="Design theme mobile"></select>
+      </div>
+      <div class="design-wrap luxury-wrap" id="luxuryWrapMobile">
+        <label for="lselMobile" class="dsel-lbl dsel-lbl-luxury">LUXURY</label>
+        <select id="lselMobile" aria-label="Luxury template mobile"></select>
       </div>
       <button type="button" id="newinvMobile" class="btn-outline">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
