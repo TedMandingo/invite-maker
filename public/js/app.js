@@ -1,4 +1,15 @@
 import { THEMES, OTL_THEMES, getTheme } from './themes.js';
+import { isSponsaliaSlug } from './sponsaliaCatalog.js';
+import {
+  SPONSALIA_AI_CHIPS,
+  createInitialSponsaliaState,
+  normalizeSponsaliaState,
+  computeSponsaliaIdentity,
+  mergeAiPatchIntoSponsalia,
+  renderSponsaliaLeftPanel,
+  renderSponsaliaRightInspector,
+} from './sponsaliaMaker.js';
+import { compileSponsaliaHtml } from './sponsaliaRenderer.js';
 import {
   WIDGET_CATALOG,
   createDefaultState,
@@ -121,6 +132,7 @@ const aiQuickChips = document.getElementById('aiQuickChips');
 let state = null;
 let lux = null;
 let bq = null;
+let sp = null;
 let activeCategory = 'studio'; // 'studio' | 'luxury'
 let activeStudioMaker = 'minimalism'; // 'minimalism' | 'baroque'
 let luxDesignFilterCat = 'all'; // 'all' | 'wedding' | 'birthday' | 'card'
@@ -130,6 +142,9 @@ let selectedWidget = 'opening';
 let selectedLuxScene = 'names';
 let bqSection = 'opening';
 let bqFaithFilter = 'all';
+let spSection = 'hero';
+let spSealFilter = 'tutte';
+let spSongFilter = 'all';
 
 const resolvedUrls = {};
 const luxHtmlCache = {};
@@ -145,6 +160,7 @@ let cleanupReadyListener = null;
 
 const isLuxMode = () => activeCategory === 'luxury' && Boolean(lux);
 const isBaroqueMode = () => activeCategory === 'studio' && activeStudioMaker === 'baroque' && Boolean(bq);
+const isSponsaliaMode = () => activeCategory === 'studio' && activeStudioMaker === 'minimalism' && isSponsaliaSlug(state?.theme) && Boolean(sp);
 
 const BAROQUE_AI_CHIPS = {
   opening: ['Update subtitle to "Save Our Special Day"', 'Switch template to Royal Emerald'],
@@ -219,6 +235,13 @@ async function initState() {
           activeCategory = 'luxury';
           state.projectId = data.id;
           state.promptText = data.prompt_text || '';
+        } else if (data.state?.maker === 'sponsalia' || isSponsaliaSlug(data.theme)) {
+          sp = normalizeSponsaliaState(data.state);
+          state.theme = sp.themeSlug;
+          activeCategory = 'studio';
+          activeStudioMaker = 'minimalism';
+          state.projectId = data.id;
+          state.promptText = data.prompt_text || '';
         } else if (data.state?.mode === 'baroque') {
           bq = normalizeBaroqueState(data.state);
           activeCategory = 'studio';
@@ -241,6 +264,12 @@ async function initState() {
       lux = createInitialLuxuryState(tParam);
       activeCategory = 'luxury';
       state.projectId = null;
+    } else if (isSponsaliaSlug(tParam)) {
+      sp = createInitialSponsaliaState(tParam);
+      state.theme = sp.themeSlug;
+      activeCategory = 'studio';
+      activeStudioMaker = 'minimalism';
+      state.projectId = null;
     } else if (THEMES.some((t) => t.slug === tParam)) {
       const pickedTheme = getTheme(tParam);
       if (pickedTheme.fromInviteMaker) {
@@ -254,11 +283,16 @@ async function initState() {
       }
       state.projectId = null;
     }
-  } else if (!state.projectId && !lux && !bq) {
+  } else if (!state.projectId && !lux && !bq && !sp) {
     const draft = loadDraft();
     if (draft?.mode === 'luxury') {
       lux = normalizeLuxuryState(draft);
       activeCategory = 'luxury';
+    } else if (draft?.maker === 'sponsalia' || isSponsaliaSlug(draft?.themeSlug)) {
+      sp = normalizeSponsaliaState(draft);
+      state.theme = sp.themeSlug;
+      activeCategory = 'studio';
+      activeStudioMaker = 'minimalism';
     } else if (draft?.mode === 'baroque') {
       bq = normalizeBaroqueState(draft);
       activeCategory = 'studio';
@@ -277,14 +311,14 @@ async function initState() {
   if (!state.projectId) {
     const title = computeCurrentTitle();
     try {
-      const payloadState = isLuxMode() ? lux : isBaroqueMode() ? bq : state;
+      const payloadState = isLuxMode() ? lux : isBaroqueMode() ? bq : isSponsaliaMode() ? sp : state;
       const res = await fetch('/api/projects', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title,
-          theme: isLuxMode() ? lux.themeSlug : isBaroqueMode() ? bq.themeSlug : state.theme,
-          event_type: isLuxMode() ? lux.category : isBaroqueMode() ? bq.eventType : state.type,
+          theme: isLuxMode() ? lux.themeSlug : isBaroqueMode() ? bq.themeSlug : isSponsaliaMode() ? sp.themeSlug : state.theme,
+          event_type: isLuxMode() ? lux.category : isBaroqueMode() ? bq.eventType : isSponsaliaMode() ? 'wedding' : state.type,
           state: payloadState,
         }),
       });
@@ -307,6 +341,9 @@ function computeCurrentTitle() {
   }
   if (isBaroqueMode()) {
     return bq.customProjectTitle || computeBaroqueIdentity(bq, true).title;
+  }
+  if (isSponsaliaMode()) {
+    return sp.customProjectTitle || computeSponsaliaIdentity(sp).title;
   }
   return state.customProjectTitle || computeIdentityParts(state, true).title;
 }
@@ -332,11 +369,12 @@ async function resolveAllUploadedBlobs() {
 
 function populateCategoryDropdowns() {
   const studioGroups = [
+    { label: 'Minimalism · Sponsalia', items: THEMES.filter((t) => t.isSponsalia) },
+    { label: 'Minimalism · Editorial 3D', items: THEMES.filter((t) => !t.fromInviteMaker && !t.isSponsalia) },
     { label: 'Baroque · Hindu Studio', items: THEMES.filter((t) => t.fromInviteMaker && t.faith === 'hindu') },
     { label: 'Baroque · Christian Studio', items: THEMES.filter((t) => t.fromInviteMaker && t.faith === 'christian') },
     { label: 'Baroque · Muslim Studio', items: THEMES.filter((t) => t.fromInviteMaker && t.faith === 'muslim') },
     { label: 'Baroque · Minimal & Universal', items: THEMES.filter((t) => t.fromInviteMaker && (t.faith === 'minimal' || t.faith === 'any')) },
-    { label: 'Minimalism · Editorial 3D', items: THEMES.filter((t) => !t.fromInviteMaker) },
   ];
 
   const studioOpts = [
@@ -406,7 +444,7 @@ function syncProjectMeta() {
 }
 
 function persistProject() {
-  const payloadState = isLuxMode() ? lux : isBaroqueMode() ? bq : state;
+  const payloadState = isLuxMode() ? lux : isBaroqueMode() ? bq : isSponsaliaMode() ? sp : state;
   saveDraft(payloadState);
   saveStatus.textContent = 'Saving...';
   clearTimeout(projectSaveTimer);
@@ -419,8 +457,8 @@ function persistProject() {
         body: JSON.stringify({
           id: state.projectId || undefined,
           title,
-          theme: isLuxMode() ? lux.themeSlug : isBaroqueMode() ? bq.themeSlug : state.theme,
-          event_type: isLuxMode() ? lux.category : isBaroqueMode() ? bq.eventType : state.type,
+          theme: isLuxMode() ? lux.themeSlug : isBaroqueMode() ? bq.themeSlug : isSponsaliaMode() ? sp.themeSlug : state.theme,
+          event_type: isLuxMode() ? lux.category : isBaroqueMode() ? bq.eventType : isSponsaliaMode() ? 'wedding' : state.type,
           prompt_text: state.promptText || '',
           state: payloadState,
         }),
@@ -461,6 +499,18 @@ async function flushLivePreview(scrollTarget = null) {
   } else if (isBaroqueMode()) {
     try {
       html = await buildBaroqueHtmlAsync(bq, { mode: 'edit', activeSection: bqSection });
+      if (token !== renderToken) return;
+    } catch {
+      return;
+    }
+  } else if (isSponsaliaMode()) {
+    try {
+      html = compileSponsaliaHtml(sp, {
+        mode: 'live',
+        originUrl: window.location.origin,
+        selectedSection: spSection,
+        inviteId: `sp-${sp.templateId}`,
+      });
       if (token !== renderToken) return;
     } catch {
       return;
@@ -562,6 +612,12 @@ function updateAiBarContext() {
     aiEditInp.placeholder = `Ask AI to refine Baroque "${cur?.title || 'section'}"...`;
     const chips = BAROQUE_AI_CHIPS[bqSection] || ['Make invitation copy formal'];
     aiQuickChips.innerHTML = chips.map((c) => `<button type="button" class="ai-chip" data-ai-chip="${c}">${c}</button>`).join('');
+  } else if (isSponsaliaMode()) {
+    const secName = spSection || 'hero';
+    aiTargetPill.innerHTML = `${icon('sparkles', 12)} <span>Minimalism · ${secName}</span>`;
+    aiEditInp.placeholder = `Ask AI to refine "${secName}" section...`;
+    const chips = SPONSALIA_AI_CHIPS[spSection] || ['Make copy warmer & timeless'];
+    aiQuickChips.innerHTML = chips.map((c) => `<button type="button" class="ai-chip" data-ai-chip="${c}">${c}</button>`).join('');
   } else {
     const w = WIDGET_CATALOG.find((x) => x.key === selectedWidget) || WIDGET_CATALOG[0];
     aiTargetPill.innerHTML = `${icon(w.icon, 12)} <span>${w.title}</span>`;
@@ -589,17 +645,18 @@ function applyBaroqueThemeChange(newSlug) {
 function switchMakerMode(targetMaker) {
   if (targetMaker === 'luxury') {
     const fromBq = activeCategory === 'studio' && activeStudioMaker === 'baroque' && Boolean(bq);
+    const fromSp = isSponsaliaMode();
     activeCategory = 'luxury';
     if (!lux) {
       lux = createInitialLuxuryState(OTL_THEMES[0]?.slug || 'otl:ruby-hour');
     }
     ensureLuxuryExtras(lux);
     if (lux.category !== 'card') {
-      const p1 = fromBq ? (bq.groomName || '') : (state.groom || state.child || state.family || '');
-      const p2 = fromBq ? (bq.brideName || '') : (state.type === 'wedding' || state.type === 'engagement' ? (state.bride || '') : '');
-      const dt = fromBq ? bq.mainDate : state.date;
-      const vn = fromBq ? bq.venueName : state.venue?.name;
-      const va = fromBq ? bq.venueAddress : state.venue?.addr;
+      const p1 = fromBq ? (bq.groomName || '') : fromSp ? (sp.couple?.nameA || '') : (state.groom || state.child || state.family || '');
+      const p2 = fromBq ? (bq.brideName || '') : fromSp ? (sp.couple?.nameB || '') : (state.type === 'wedding' || state.type === 'engagement' ? (state.bride || '') : '');
+      const dt = fromBq ? bq.mainDate : fromSp ? sp.couple?.weddingDate : state.date;
+      const vn = fromBq ? bq.venueName : fromSp ? sp.travel?.venues?.[0]?.name : state.venue?.name;
+      const va = fromBq ? bq.venueAddress : fromSp ? sp.travel?.venues?.[0]?.address : state.venue?.addr;
       if (p1) { lux.hero.primaryName = p1; lux.dirty.names = true; }
       if (p2 !== undefined && p2 !== '') { lux.hero.secondaryName = p2; lux.dirty.names = true; }
       if (lux.hero.primaryName && lux.hero.secondaryName && lux.category === 'wedding') {
@@ -645,8 +702,10 @@ function switchMakerMode(targetMaker) {
   } else {
     activeStudioMaker = 'minimalism';
     if (bq) {
-      state.theme = bq.themeSlug;
-      state.openingFinalColor = getTheme(bq.themeSlug).bg;
+      if (isSponsaliaSlug(state.theme) || bq.themeSlug) {
+        state.theme = bq.themeSlug && !getTheme(bq.themeSlug).fromInviteMaker ? bq.themeSlug : state.theme;
+      }
+      state.openingFinalColor = getTheme(state.theme).bg;
       if (bq.groomName) state.groom = bq.groomName;
       if (bq.brideName) state.bride = bq.brideName;
       if (bq.groomParents) state.groomPar = bq.groomParents;
@@ -667,14 +726,25 @@ function switchMakerMode(targetMaker) {
       if (lux.venue.name) state.venue.name = lux.venue.name;
       if (lux.venue.address) state.venue.addr = lux.venue.address;
     }
+    if (isSponsaliaSlug(state.theme) || !THEMES.some((t) => !t.fromInviteMaker && !t.isSponsalia && t.slug === state.theme)) {
+      if (!isSponsaliaSlug(state.theme)) state.theme = 'sponsalia:sponsalia-n1';
+      if (!sp) sp = createInitialSponsaliaState(state.theme);
+      if (state.groom) sp.couple.nameA = state.groom;
+      if (state.bride) sp.couple.nameB = state.bride;
+      if (sp.couple.nameA && sp.couple.nameB) {
+        sp.meta.monogram = `${sp.couple.nameA[0]} & ${sp.couple.nameB[0]}`;
+        sp.footer.names = `${sp.couple.nameA} & ${sp.couple.nameB}`;
+      }
+      if (state.date) sp.couple.weddingDate = state.date;
+    }
   }
   const url = new URL(window.location.href);
-  url.searchParams.set('t', isBaroqueMode() ? bq.themeSlug : state.theme);
+  url.searchParams.set('t', isBaroqueMode() ? bq.themeSlug : isSponsaliaMode() ? sp.themeSlug : state.theme);
   window.history.replaceState({}, '', url.toString());
 
   if (isPlayMode) togglePlayPreview(true);
   syncCategoryDropdowns();
-  renderWorkspace(isBaroqueMode() ? bqSection : selectedWidget, true);
+  renderWorkspace(isBaroqueMode() ? bqSection : isSponsaliaMode() ? spSection : selectedWidget, true);
 }
 
 function switchCategoryMode(targetCat, preferredSlug = '') {
@@ -715,7 +785,7 @@ function switchStudioTemplate(themeSlug) {
   const themeObj = getTheme(themeSlug);
   activeCategory = 'studio';
 
-  // Link the 50 Studio Templates from invite-maker directly to Baroque, and 5 bespoke stages to Minimalism
+  // Route the 50 Studio Templates to Baroque, 34 Sponsalia + 5 bespoke stages to Minimalism
   if (themeObj.fromInviteMaker) {
     activeStudioMaker = 'baroque';
     if (!bq) {
@@ -724,6 +794,24 @@ function switchStudioTemplate(themeSlug) {
       applyBaroqueThemeChange(themeSlug);
     }
     state.theme = themeSlug;
+  } else if (isSponsaliaSlug(themeSlug)) {
+    activeStudioMaker = 'minimalism';
+    state.theme = themeSlug;
+    const prevSp = sp;
+    sp = createInitialSponsaliaState(themeSlug);
+    if (prevSp) {
+      sp.couple.nameA = prevSp.couple?.nameA || sp.couple.nameA;
+      sp.couple.nameB = prevSp.couple?.nameB || sp.couple.nameB;
+      sp.couple.weddingDate = prevSp.couple?.weddingDate || sp.couple.weddingDate;
+      sp.meta.monogram = `${sp.couple.nameA[0]} & ${sp.couple.nameB[0]}`;
+      sp.footer.names = `${sp.couple.nameA} & ${sp.couple.nameB}`;
+    } else if (state.groom || state.bride) {
+      sp.couple.nameA = state.groom || sp.couple.nameA;
+      sp.couple.nameB = state.bride || sp.couple.nameB;
+      sp.meta.monogram = `${sp.couple.nameA[0]} & ${sp.couple.nameB[0]}`;
+      sp.footer.names = `${sp.couple.nameA} & ${sp.couple.nameB}`;
+      if (state.date) sp.couple.weddingDate = state.date;
+    }
   } else {
     activeStudioMaker = 'minimalism';
     state.theme = themeSlug;
@@ -736,7 +824,7 @@ function switchStudioTemplate(themeSlug) {
 
   if (isPlayMode) togglePlayPreview(true);
   syncCategoryDropdowns();
-  renderWorkspace(isBaroqueMode() ? bqSection : selectedWidget, true);
+  renderWorkspace(isBaroqueMode() ? bqSection : isSponsaliaMode() ? spSection : selectedWidget, true);
 }
 
 function renderLeftPane() {
@@ -846,6 +934,38 @@ function renderLeftPane() {
       });
       return;
     }
+    if (isSponsaliaMode()) {
+      renderSponsaliaLeftPanel({
+        root: leftScroll,
+        sp,
+        selectedSection: spSection,
+        onSelectSection: (secKey, scrollCanvas) => {
+          spSection = secKey;
+          rightTab = 'widget';
+          document.querySelectorAll('[data-right-tab]').forEach((t) => t.classList.toggle('active', t.dataset.rightTab === 'widget'));
+          renderLeftPane();
+          renderRightPane();
+          updateAiBarContext();
+          if (scrollCanvas) scrollActiveCanvasTo(secKey);
+        },
+        onMoveSection: (key, delta) => {
+          const arr = sp.sectionOrder;
+          const idx = arr.indexOf(key);
+          const nextIdx = idx + delta;
+          if (idx < 0 || nextIdx < 0 || nextIdx >= arr.length) return;
+          [arr[idx], arr[nextIdx]] = [arr[nextIdx], arr[idx]];
+          renderWorkspace(key, true);
+        },
+        onToggleSection: (key) => {
+          sp.enabledSections = sp.enabledSections || {};
+          sp.enabledSections[key] = sp.enabledSections[key] === false;
+          renderWorkspace(sp.enabledSections[key] ? key : null, true);
+        },
+        onSwitchMaker: (m) => switchMakerMode(m),
+        onOpenQuickPrompt: () => aiPromptQuickBtn.click(),
+      });
+      return;
+    }
     renderLeftWidgetsPanel({ root: leftScroll, state, selectedWidget });
   } else {
     renderLeftGuidePanel({ root: leftScroll, state, lux, isLuxury: isLuxMode() });
@@ -856,7 +976,42 @@ function renderLeftPane() {
 async function renderRightPane() {
   const wTabBtn = document.getElementById('rTabWidget');
   if (wTabBtn) {
-    wTabBtn.innerHTML = `${icon('sliders', 13)}<span>${isLuxMode() ? 'Scene' : isBaroqueMode() ? 'Section' : 'Widget'}</span>`;
+    wTabBtn.innerHTML = `${icon('sliders', 13)}<span>${isLuxMode() ? 'Scene' : (isBaroqueMode() || isSponsaliaMode()) ? 'Section' : 'Widget'}</span>`;
+  }
+  if (isSponsaliaMode()) {
+    renderSponsaliaRightInspector({
+      root: rightScroll,
+      sp,
+      activeSection: spSection,
+      rightTab,
+      sealFilter: spSealFilter,
+      songFilter: spSongFilter,
+      onChangeSealFilter: (f) => { spSealFilter = f; renderRightPane(); },
+      onChangeSongFilter: (f) => { spSongFilter = f; renderRightPane(); },
+      onLiveChange: () => {
+        syncProjectMeta();
+        schedulePreview(spSection, false);
+      },
+      onRerender: () => renderWorkspace(spSection, true),
+      onSwitchTheme: (slug) => switchStudioTemplate(slug),
+      onJumpToSection: (secKey) => {
+        spSection = secKey;
+        rightTab = 'widget';
+        document.querySelectorAll('[data-right-tab]').forEach((t) => t.classList.toggle('active', t.dataset.rightTab === 'widget'));
+        renderLeftPane();
+        renderRightPane();
+        scrollActiveCanvasTo(secKey);
+      },
+      onOpenRsvpInbox: () => openRsvpInboxModal({ inviteId: `sp-${sp.templateId}` }),
+      onOpenDownload: () => downloadBtn.click(),
+      readFileAsDataUrl: (file) => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      }),
+    });
+    return;
   }
   if (isBaroqueMode()) {
     await renderBaroqueRightInspector({
@@ -1285,6 +1440,12 @@ async function togglePlayPreview(forceStop = false) {
       });
     } else if (isBaroqueMode()) {
       html = await buildBaroqueHtmlAsync(bq, { mode: 'play' });
+    } else if (isSponsaliaMode()) {
+      html = compileSponsaliaHtml(sp, {
+        mode: 'play',
+        originUrl: window.location.origin,
+        inviteId: `sp-${sp.templateId}`,
+      });
     } else {
       await resolveAllUploadedBlobs();
       html = compileInvitationHtml({ state, mode: 'play', resolvedUrls });
@@ -1298,7 +1459,7 @@ async function togglePlayPreview(forceStop = false) {
     pvPlay.classList.remove('on');
     pvPlay.srcdoc = '<!doctype html><html></html>';
     (activeBuf === 'A' ? pvBufA : pvBufB).classList.add('on');
-    flushLivePreview(isLuxMode() ? '' : isBaroqueMode() ? bqSection : selectedWidget);
+    flushLivePreview(isLuxMode() ? '' : isBaroqueMode() ? bqSection : isSponsaliaMode() ? spSection : selectedWidget);
   }
 }
 
@@ -1424,12 +1585,13 @@ vpDesktopBtn.onclick = () => {
 projTitleInp.oninput = () => {
   if (isLuxMode()) lux.customProjectTitle = projTitleInp.value;
   else if (isBaroqueMode()) bq.customProjectTitle = projTitleInp.value;
+  else if (isSponsaliaMode()) sp.customProjectTitle = projTitleInp.value;
   else state.customProjectTitle = projTitleInp.value;
   persistProject();
 };
 playToggle.onclick = () => togglePlayPreview(false);
 aiSettingsBtn.onclick = openAiSettingsModal;
-rsvpInboxBtn.onclick = () => openRsvpInboxModal(state);
+rsvpInboxBtn.onclick = () => openRsvpInboxModal(isSponsaliaMode() ? { inviteId: `sp-${sp.templateId}` } : state);
 
 aiPromptQuickBtn.onclick = () => {
   openQuickPromptModal(
@@ -1481,6 +1643,19 @@ aiPromptQuickBtn.onclick = () => {
         renderWorkspace('couple', true);
         return;
       }
+      if (isSponsaliaMode() || isSponsaliaSlug(patch.theme) || patch.mode === 'sponsalia') {
+        activeCategory = 'studio';
+        activeStudioMaker = 'minimalism';
+        const targetSlug = isSponsaliaSlug(patch.theme) ? patch.theme : (sp?.themeSlug || 'sponsalia:sponsalia-n1');
+        if (!sp || (isSponsaliaSlug(patch.theme) && sp.themeSlug !== targetSlug)) {
+          sp = createInitialSponsaliaState(targetSlug);
+        }
+        state.theme = sp.themeSlug;
+        mergeAiPatchIntoSponsalia(sp, patch);
+        syncCategoryDropdowns();
+        renderWorkspace(spSection, true);
+        return;
+      }
       Object.assign(state, patch);
       if (patch.venue) state.venue = { ...state.venue, ...patch.venue };
       syncCategoryDropdowns();
@@ -1504,6 +1679,12 @@ resetBtn.onclick = () => {
     bq = createBaroqueState(bq.themeSlug, bq.eventType);
     clearDraft();
     renderWorkspace('opening', true);
+    return;
+  }
+  if (isSponsaliaMode()) {
+    sp = createInitialSponsaliaState(sp.themeSlug);
+    clearDraft();
+    renderWorkspace('hero', true);
     return;
   }
   state = createDefaultState(state.theme, state.type);
@@ -1532,6 +1713,30 @@ downloadBtn.onclick = () => {
         });
       }
     );
+    return;
+  }
+  if (isSponsaliaMode()) {
+    openDownloadFlow({
+      state,
+      sponsalia: sp,
+      isSponsalia: true,
+      resolvedUrls,
+      compileExportHtml: async (target) => {
+        if (target === 'zip') {
+          return compileSponsaliaHtml(sp, { mode: 'play', relativeAssets: true, inviteId: `sp-${sp.templateId}` });
+        }
+        return compileSponsaliaHtml(sp, { mode: 'play', originUrl: '', relativeAssets: false, inviteId: `sp-${sp.templateId}` });
+      },
+      onJumpToWidget: (secKey) => {
+        spSection = secKey;
+        rightTab = 'widget';
+        document.querySelectorAll('[data-right-tab]').forEach((t) => t.classList.toggle('active', t.dataset.rightTab === 'widget'));
+        renderLeftPane();
+        renderRightPane().then(() => {
+          studioShell.setAttribute('data-mobile-pane', 'right');
+        });
+      },
+    });
     return;
   }
   openDownloadFlow({
@@ -1574,9 +1779,9 @@ aiBarForm.addEventListener('submit', async (e) => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         instruction,
-        widgetKey: isLuxMode() ? `lux:${selectedLuxScene}` : isBaroqueMode() ? `baroque:${bqSection}` : selectedWidget,
-        mode: isLuxMode() ? 'luxury' : isBaroqueMode() ? 'baroque' : 'studio',
-        state: isLuxMode() ? lux : isBaroqueMode() ? bq : state,
+        widgetKey: isLuxMode() ? `lux:${selectedLuxScene}` : isBaroqueMode() ? `baroque:${bqSection}` : isSponsaliaMode() ? `sp:${spSection}` : selectedWidget,
+        mode: isLuxMode() ? 'luxury' : isBaroqueMode() ? 'baroque' : isSponsaliaMode() ? 'sponsalia' : 'studio',
+        state: isLuxMode() ? lux : isBaroqueMode() ? bq : isSponsaliaMode() ? sp : state,
         aiConfig: loadAiSettings(),
       }),
     });
@@ -1591,6 +1796,11 @@ aiBarForm.addEventListener('submit', async (e) => {
         syncCategoryDropdowns();
         aiEditInp.value = '';
         renderWorkspace(bqSection, true);
+      } else if (isSponsaliaMode()) {
+        mergeAiPatchIntoSponsalia(sp, data.patch);
+        syncCategoryDropdowns();
+        aiEditInp.value = '';
+        renderWorkspace(spSection, true);
       } else {
         Object.assign(state, data.patch);
         syncCategoryDropdowns();
@@ -1655,4 +1865,4 @@ hydrateStudioChrome();
 await initState();
 populateCategoryDropdowns();
 syncZoomControls();
-await renderWorkspace(isLuxMode() ? null : 'opening', true);
+await renderWorkspace(isLuxMode() ? null : isSponsaliaMode() ? spSection : 'opening', true);

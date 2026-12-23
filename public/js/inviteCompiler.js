@@ -125,7 +125,8 @@ function buildGuestCss(theme, state) {
   --f-scr: ${theme.fontScript};
   --f-body: ${theme.fontBody};
 }
-* { box-sizing: border-box; }
+* { box-sizing: border-box; scrollbar-width: none; -ms-overflow-style: none; }
+*::-webkit-scrollbar, html::-webkit-scrollbar, body::-webkit-scrollbar { width: 0; height: 0; display: none; }
 [hidden] { display: none !important; }
 html, body { margin: 0; padding: 0; background: var(--surf); color: var(--ink); font: 400 15px/1.6 var(--f-body); overflow-x: hidden; }
 body.locked { overflow: hidden; height: 100vh; }

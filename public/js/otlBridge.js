@@ -62,7 +62,7 @@
     else autoOpen();
   } else if (isLiveEdit && editingIntroScene) {
     var peekCss = document.createElement('style');
-    peekCss.textContent = '#opening-preparer,#loader,#swan-loader,#akload{display:none!important}html,body{overflow-y:auto!important;height:auto!important}body.locked,html.locked{overflow:auto!important}#intro,#cover,#opening,.opening{opacity:1!important;visibility:visible!important;pointer-events:auto!important}';
+    peekCss.textContent = '#opening-preparer,#loader,#swan-loader,#akload{display:none!important}html,body{overflow-y:auto!important;height:auto!important}html,body,*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar,::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}body.locked,html.locked{overflow:auto!important}#intro,#cover,#opening,.opening{opacity:1!important;visibility:visible!important;pointer-events:auto!important}';
     document.head.appendChild(peekCss);
   }
 
@@ -650,6 +650,7 @@
     var fitCss = document.createElement('style');
     fitCss.textContent = [
       'html,body{width:100%!important;max-width:100%!important;margin:0 auto!important;padding-inline:0!important;overflow-x:hidden!important;box-sizing:border-box!important}',
+      'html,body,*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar,::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}',
       'main,.page,.invitation,.wrap,.wrap--l,.hero,.first,.first .card,section,.sec-blk,.scene-hero,.hero-card-wrap,.story-hero,.letter,.letter-section,.deal,.rsvp,.venue,.dress,.facts,.faq{margin-left:auto!important;margin-right:auto!important;max-width:100%!important;box-sizing:border-box!important}',
       '#intro .intro__box,#first .first__box,.hero-film,.story-hero .hero-film{max-width:100vw!important}',
       'main section,.wrap,.wrap--l,.hero,.first,.first__tag,.first__low,.letter,.note,.card-lettering,.greeting,.inscription,.poem,#underGlass,.venue,.dress,.facts,.bye,.first h1{text-align:center!important}',

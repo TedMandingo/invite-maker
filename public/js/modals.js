@@ -1,6 +1,9 @@
 import { FONT_CHOICES, COLOR_SWATCHES, DRESS_SWATCHES, PRESET_FUNCTIONS, getTheme } from './themes.js';
 import { MUSIC_TRACKS, getMusicTrack } from './musicList.js';
 import { OCCASION_META, computeIdentityParts, normalizeIdentityKey, validateForExport } from './state.js';
+import { validateSponsaliaState } from './sponsaliaStateUtil.js';
+import { computeSponsaliaIdentity } from './sponsaliaMaker.js';
+import { collectSponsaliaUsedAssets, collectSponsaliaAssetsFromCss } from './sponsaliaRenderer.js';
 import { putBlob, getBlob, getBlobObjectUrl, blobToUint8Array, loadPaidReceipt, savePaidReceipt, loadPendingOrder, savePendingOrder, loadAiSettings, saveAiSettings } from './storage.js';
 import { generateOgPreview } from './ogCanvas.js';
 import { buildIcsContent } from './ics.js';
@@ -575,8 +578,21 @@ export async function openRsvpInboxModal(state) {
   }
 }
 
-export async function openDownloadFlow({ state, lux = null, isLuxury = false, compileExportHtml, resolvedUrls, onJumpToWidget }) {
-  if (!isLuxury) {
+export async function openDownloadFlow({ state, lux = null, isLuxury = false, sponsalia = null, isSponsalia = false, compileExportHtml, resolvedUrls, onJumpToWidget }) {
+  if (isSponsalia && sponsalia) {
+    const missing = validateSponsaliaState(sponsalia);
+    if (missing.length) {
+      openModal({
+        title: 'A few details are missing',
+        sub: 'Complete required fields before exporting.',
+        bodyHtml: `<div class="miss-list">${missing.map((m, i) => `<button type="button" class="miss-item" data-miss="${i}"><span>${escHtml(m.label)}</span><span>Fix →</span></button>`).join('')}</div>`,
+        footHtml: `<button type="button" class="btn-outline" id="missClose">Close</button>`,
+      });
+      modalBody.querySelectorAll('[data-miss]').forEach((b) => { b.onclick = () => { const item = missing[Number(b.dataset.miss)]; closeModal(); onJumpToWidget(item.sec, ''); }; });
+      document.getElementById('missClose').onclick = closeModal;
+      return;
+    }
+  } else if (!isLuxury) {
     const missing = validateForExport(state);
     if (missing.length) {
       openModal({
@@ -601,32 +617,74 @@ export async function openDownloadFlow({ state, lux = null, isLuxury = false, co
     return;
   }
 
-  const theme = getTheme(isLuxury && lux ? lux.themeSlug : state.theme);
-  const id = isLuxury && lux
-    ? (() => {
-        const n1 = lux.category === 'card'
-          ? (lux.cardExtras?.recipient || lux.noelCard?.to || 'Guest')
-          : (lux.hero.primaryName || 'Celebrate');
-        const n2 = lux.category === 'card'
-          ? (lux.cardExtras?.sender || lux.noelCard?.from || '')
-          : (lux.hero.secondaryName || '');
-        const dt = lux.scheduleDate?.mainDate || '2027-12-25';
-        return {
-          name1: n1,
-          name2: n2,
-          date: dt,
-          title: n2 ? `${n1} & ${n2}` : (lux.cardExtras?.headline || n1),
-          invite: lux.letter?.body?.slice(0, 120) || 'You are warmly invited. Tap to open.',
-        };
-      })()
-    : { ...computeIdentityParts(state, false), date: state.date, invite: state.invite };
+  const theme = getTheme(isSponsalia && sponsalia ? sponsalia.themeSlug : isLuxury && lux ? lux.themeSlug : state.theme);
+  const id = isSponsalia && sponsalia
+    ? {
+        ...computeSponsaliaIdentity(sponsalia),
+        invite: sponsalia.hero?.eyebrow || 'You are warmly invited to celebrate with us.',
+      }
+    : isLuxury && lux
+      ? (() => {
+          const n1 = lux.category === 'card'
+            ? (lux.cardExtras?.recipient || lux.noelCard?.to || 'Guest')
+            : (lux.hero.primaryName || 'Celebrate');
+          const n2 = lux.category === 'card'
+            ? (lux.cardExtras?.sender || lux.noelCard?.from || '')
+            : (lux.hero.secondaryName || '');
+          const dt = lux.scheduleDate?.mainDate || '2027-12-25';
+          return {
+            name1: n1,
+            name2: n2,
+            date: dt,
+            title: n2 ? `${n1} & ${n2}` : (lux.cardExtras?.headline || n1),
+            invite: lux.letter?.body?.slice(0, 120) || 'You are warmly invited. Tap to open.',
+          };
+        })()
+      : { ...computeIdentityParts(state, false), date: state.date, invite: state.invite };
 
   const curIdentKey = normalizeIdentityKey(id.name1, id.name2, id.date);
-  const occLabel = isLuxury && lux ? (lux.category === 'card' ? 'Greeting Card' : lux.category) : (OCCASION_META[state.type]?.label || 'Wedding');
+  const occLabel = isSponsalia ? 'Minimalism' : isLuxury && lux ? (lux.category === 'card' ? 'Greeting Card' : lux.category) : (OCCASION_META[state.type]?.label || 'Wedding');
 
   async function buildAndSaveZip(unlockedHtml, shareUrl = '') {
     let zipEntries = [];
-    if (isLuxury && lux) {
+    if (isSponsalia && sponsalia) {
+      const zipHtml = await compileExportHtml('zip');
+      zipEntries.push({ name: 'index.html', data: zipHtml });
+      const bridgeBytes = await fetchUrlBytes('/js/sponsaliaBridge.js');
+      if (bridgeBytes) zipEntries.push({ name: 'assets/sponsalia/sponsaliaBridge.js', data: bridgeBytes });
+      const seen = new Set(['assets/sponsalia/sponsaliaBridge.js']);
+      const extraCssAssets = [];
+      const htmlPaths = collectSponsaliaUsedAssets(zipHtml);
+      const dec = new TextDecoder();
+      const enc = new TextEncoder();
+      for (const relPath of htmlPaths) {
+        if (seen.has(relPath)) continue;
+        seen.add(relPath);
+        const bytes = await fetchUrlBytes(`/${relPath}`);
+        if (!bytes) continue;
+        if (relPath.endsWith('.css')) {
+          const cssText = dec.decode(bytes);
+          for (const nested of collectSponsaliaAssetsFromCss(cssText)) {
+            if (!seen.has(nested)) extraCssAssets.push(nested);
+          }
+          zipEntries.push({ name: relPath, data: enc.encode(cssText.replace(/\/assets\/sponsalia\//g, '../')) });
+        } else {
+          zipEntries.push({ name: relPath, data: bytes });
+        }
+      }
+      const uniqueNested = [...new Set(extraCssAssets)].filter((p) => !seen.has(p));
+      for (let i = 0; i < uniqueNested.length; i += 12) {
+        const chunk = uniqueNested.slice(i, i + 12);
+        const loaded = await Promise.all(chunk.map(async (relPath) => {
+          seen.add(relPath);
+          const bytes = await fetchUrlBytes(`/${relPath}`);
+          return bytes ? { name: relPath, data: bytes } : null;
+        }));
+        for (const item of loaded) {
+          if (item) zipEntries.push(item);
+        }
+      }
+    } else if (isLuxury && lux) {
       const manifestsRes = await fetch('/assets/luxury/site-manifests.json');
       const manifests = manifestsRes.ok ? await manifestsRes.json() : {};
       const files = Array.isArray(manifests[lux.templateId]) ? manifests[lux.templateId] : [];
@@ -659,17 +717,17 @@ export async function openDownloadFlow({ state, lux = null, isLuxury = false, co
       zipEntries = [{ name: 'index.html', data: baseHtml }, ...entries];
     }
 
-    const icsStr = (isLuxury ? lux.scheduleDate?.showCalendar !== false : state.calendar) ? buildIcsContent({
-      inviteId: state.inviteId,
+    const icsStr = (isSponsalia ? true : isLuxury ? lux.scheduleDate?.showCalendar !== false : state.calendar) ? buildIcsContent({
+      inviteId: isSponsalia ? `sp-${sponsalia.templateId}` : state.inviteId,
       date: id.date,
-      time: isLuxury && lux ? (lux.scheduleDate?.mainTime || '18:00') : state.time,
+      time: isSponsalia ? (sponsalia.couple?.weddingTime || '16:30') : isLuxury && lux ? (lux.scheduleDate?.mainTime || '18:00') : state.time,
       timezone: state.timezone || 'UTC',
       title: id.title,
-      ceremony: isLuxury && lux ? (lux.hero?.eyebrow || theme.name) : state.ceremony,
+      ceremony: isSponsalia ? (sponsalia.hero?.eyebrow || theme.name) : isLuxury && lux ? (lux.hero?.eyebrow || theme.name) : state.ceremony,
       invite: id.invite,
-      venueName: isLuxury && lux ? lux.venue?.name : state.venue.name,
-      venueAddr: isLuxury && lux ? lux.venue?.address : state.venue.addr,
-      venueMap: isLuxury && lux ? lux.venue?.mapsLink : state.venue.map,
+      venueName: isSponsalia ? (sponsalia.travel?.venues?.[0]?.name || '') : isLuxury && lux ? lux.venue?.name : state.venue.name,
+      venueAddr: isSponsalia ? (sponsalia.travel?.venues?.[0]?.address || '') : isLuxury && lux ? lux.venue?.address : state.venue.addr,
+      venueMap: isSponsalia ? (sponsalia.travel?.venues?.[0]?.mapUrl || '') : isLuxury && lux ? lux.venue?.mapsLink : state.venue.map,
     }) : '';
 
     if (icsStr) {
@@ -686,7 +744,7 @@ export async function openDownloadFlow({ state, lux = null, isLuxury = false, co
     const a = document.createElement('a');
     a.href = url;
     const safe = (id.name2 ? `${id.name1}-${id.name2}` : id.name1).toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    a.download = `${safe || 'invitation'}-${isLuxury && lux ? lux.templateId : state.theme}.zip`;
+    a.download = `${safe || 'invitation'}-${isSponsalia && sponsalia ? sponsalia.templateId : isLuxury && lux ? lux.templateId : state.theme}.zip`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
@@ -695,17 +753,23 @@ export async function openDownloadFlow({ state, lux = null, isLuxury = false, co
     modalBody.innerHTML = `<p style="text-align:center;padding:24px 0;">Generating OG image, unlocking HTML &amp; packaging ZIP...</p>`;
     modalFoot.innerHTML = '';
     try {
-      const ogSrc = isLuxury && lux
-        ? (lux.og.dataUrl || lux.photos.portraitSrc || `/${lux.og.defaultSrc}`)
-        : (state.og.from === 'cover'
-            ? (state.cover.blob ? resolvedUrls[state.cover.blob] : state.cover.demo ? `/${state.cover.demo}` : '')
-            : (() => { const p = state.photos[Number(state.og.from)]; return p ? (p.blob ? resolvedUrls[p.blob] : p.demo ? `/${p.demo}` : '') : ''; })());
+      const ogSrc = isSponsalia && sponsalia
+        ? (sponsalia.hero?.image || (theme.vetrinaUrl ? `/${theme.vetrinaUrl}` : theme.coverUrl ? `/${theme.coverUrl}` : ''))
+        : isLuxury && lux
+          ? (lux.og.dataUrl || lux.photos.portraitSrc || `/${lux.og.defaultSrc}`)
+          : (state.og.from === 'cover'
+              ? (state.cover.blob ? resolvedUrls[state.cover.blob] : state.cover.demo ? `/${state.cover.demo}` : '')
+              : (() => { const p = state.photos[Number(state.og.from)]; return p ? (p.blob ? resolvedUrls[p.blob] : p.demo ? `/${p.demo}` : '') : ''; })());
 
       const { blob: ogBlob } = await generateOgPreview({
         state,
         theme,
         photoUrl: ogSrc,
-        identity: isLuxury && lux ? { headline: id.title, eyebrow: lux.hero?.eyebrow || theme.name } : null,
+        identity: isSponsalia && sponsalia
+          ? { headline: id.title, eyebrow: sponsalia.hero?.eyebrow || theme.name }
+          : isLuxury && lux
+            ? { headline: id.title, eyebrow: lux.hero?.eyebrow || theme.name }
+            : null,
       });
       if (ogBlob) {
         await fetch('/api/invite/og', {
@@ -719,7 +783,9 @@ export async function openDownloadFlow({ state, lux = null, isLuxury = false, co
       let serializedAssets = [];
       let luxurySiteId = '';
 
-      if (isLuxury && lux) {
+      if (isSponsalia && sponsalia) {
+        rawHtml = await compileExportHtml('hosted');
+      } else if (isLuxury && lux) {
         luxurySiteId = lux.templateId;
         rawHtml = await compileExportHtml('zip');
         const bridgeBytes = await fetchUrlBytes('/js/otlBridge.js');
@@ -747,7 +813,7 @@ export async function openDownloadFlow({ state, lux = null, isLuxury = false, co
           order_id: receipt.order_id,
           payment_id: receipt.payment_id,
           signature: receipt.signature,
-          theme: isLuxury && lux ? lux.themeSlug : state.theme,
+          theme: isSponsalia && sponsalia ? sponsalia.themeSlug : isLuxury && lux ? lux.themeSlug : state.theme,
           luxurySiteId,
           html: rawHtml,
           assets: serializedAssets,
@@ -796,11 +862,11 @@ export async function openDownloadFlow({ state, lux = null, isLuxury = false, co
       maxWidth: '520px',
       bodyHtml: `
         <table class="summary-tbl">
-          <tr><td>Design</td><td>${escHtml(theme.name)} (${isLuxury ? 'Luxury Collection' : escHtml(theme.stageLabel)})</td></tr>
+          <tr><td>Design</td><td>${escHtml(theme.name)} (${isSponsalia ? 'Minimalism · Sponsalia' : isLuxury ? 'Luxury Collection' : escHtml(theme.stageLabel)})</td></tr>
           <tr><td>Category</td><td>${escHtml(occLabel)}</td></tr>
           <tr><td>Headline</td><td>${escHtml(id.title)}</td></tr>
           <tr><td>Main Date</td><td>${escHtml(id.date)}</td></tr>
-          <tr><td>Venue</td><td>${escHtml(isLuxury && lux ? (lux.venue?.name || '—') : (state.venue?.name || '—'))}</td></tr>
+          <tr><td>Venue</td><td>${escHtml(isSponsalia && sponsalia ? (sponsalia.travel?.venues?.[0]?.name || '—') : isLuxury && lux ? (lux.venue?.name || '—') : (state.venue?.name || '—'))}</td></tr>
         </table>
         ${!isPaidForThis ? `
           <div class="field">
@@ -897,7 +963,7 @@ export async function openDownloadFlow({ state, lux = null, isLuxury = false, co
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email, phone, cc: selectedCc, code,
-          theme: isLuxury && lux ? lux.themeSlug : state.theme,
+          theme: isSponsalia && sponsalia ? sponsalia.themeSlug : isLuxury && lux ? lux.themeSlug : state.theme,
           type: occLabel,
           name1: id.name1,
           name2: id.name2,

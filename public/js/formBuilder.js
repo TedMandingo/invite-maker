@@ -685,8 +685,18 @@ export function renderRightStyleMediaInspector({ root, state, lux = null, isLuxu
           }).join('')}
         </div>
       ` : `
-        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:360px;overflow-y:auto;padding-right:2px;">
-          ${THEMES.map((t) => `
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Minimalism (${THEMES.filter((t) => !t.fromInviteMaker).length}) · Sponsalia &amp; Editorial</div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:240px;overflow-y:auto;padding-right:2px;margin-bottom:10px;">
+          ${THEMES.filter((t) => !t.fromInviteMaker).map((t) => `
+            <button type="button" class="btn-outline btn-sm" data-pick-theme="${t.slug}" style="justify-content:flex-start;border-color:${state.theme === t.slug ? 'var(--acc)' : ''};background:${state.theme === t.slug ? 'var(--acc-soft)' : ''};">
+              <span class="swatch-dot" style="background:${t.accent};"></span>
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(t.name)}</span>
+            </button>
+          `).join('')}
+        </div>
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Baroque Studio (${THEMES.filter((t) => t.fromInviteMaker).length})</div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:170px;overflow-y:auto;padding-right:2px;">
+          ${THEMES.filter((t) => t.fromInviteMaker).map((t) => `
             <button type="button" class="btn-outline btn-sm" data-pick-theme="${t.slug}" style="justify-content:flex-start;border-color:${state.theme === t.slug ? 'var(--gold)' : ''};background:${state.theme === t.slug ? 'var(--acc-soft)' : ''};">
               <span class="swatch-dot" style="background:${t.accent};"></span>
               <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(t.name)}</span>

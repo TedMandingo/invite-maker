@@ -387,7 +387,7 @@ describe('Invite Studio Scrollytelling + 8-Step Workflow Integration', () => {
 
   it('includes all 50 Invite-Maker Studio Templates in THEMES with localized assets and fonts', async () => {
     const thMod = await import(pathToFileURL(path.join(ROOT, 'public/js/themes.js')).href);
-    assert.equal(thMod.THEMES.length, 55);
+    assert.equal(thMod.THEMES.length, 89);
     assert.equal(thMod.STUDIO_50_THEMES.length, 50);
 
     for (const t of thMod.STUDIO_50_THEMES) {
@@ -529,6 +529,195 @@ describe('Invite Studio Scrollytelling + 8-Step Workflow Integration', () => {
     assert.equal(pubPhoto.status, 200);
   });
 
+  it('includes all 34 localized Sponsalia templates under Minimalism with full renderer, offline ZIP helpers, AI editing, and live publish parity', async () => {
+    const [spCat, spMaker, spRend, thMod] = await Promise.all([
+      import(pathToFileURL(path.join(ROOT, 'public/js/sponsaliaCatalog.js')).href),
+      import(pathToFileURL(path.join(ROOT, 'public/js/sponsaliaMaker.js')).href),
+      import(pathToFileURL(path.join(ROOT, 'public/js/sponsaliaRenderer.js')).href),
+      import(pathToFileURL(path.join(ROOT, 'public/js/themes.js')).href),
+    ]);
+
+    assert.equal(spCat.SPONSALIA_TEMPLATES.length, 34);
+    assert.equal(spCat.SPONSALIA_SEALS.length, 56);
+    assert.equal(spCat.SPONSALIA_SONGS.length, 22);
+    assert.equal(spCat.SPONSALIA_CSS_FILES.length, 15);
+    assert.equal(thMod.THEMES.filter((t) => !t.fromInviteMaker).length, 39);
+    assert.equal(thMod.THEMES.filter((t) => t.isSponsalia).length, 34);
+
+    // Every localized Sponsalia asset referenced in the catalog must exist on disk with zero sponsalia.app hotlinks
+    assert.equal(JSON.stringify(spCat.SPONSALIA_TEMPLATES).includes('sponsalia.app'), false);
+    assert.equal(JSON.stringify(spCat.SPONSALIA_SEALS).includes('https://'), false);
+    assert.equal(JSON.stringify(spCat.SPONSALIA_SONGS).includes('https://'), false);
+    for (const cssRel of spCat.SPONSALIA_CSS_FILES) {
+      assert.ok(fs.existsSync(path.join(ROOT, 'public', cssRel)), `Missing Sponsalia CSS ${cssRel}`);
+    }
+    for (const tpl of spCat.SPONSALIA_TEMPLATES) {
+      assert.ok(fs.existsSync(path.join(ROOT, 'public', tpl.vetrina)), `Missing vetrina ${tpl.vetrina}`);
+      assert.ok(fs.existsSync(path.join(ROOT, 'public', tpl.thumb)), `Missing thumb ${tpl.thumb}`);
+    }
+    for (const seal of spCat.SPONSALIA_SEALS) {
+      assert.ok(fs.existsSync(path.join(ROOT, 'public', seal.thumb)), `Missing seal thumb ${seal.thumb}`);
+      assert.ok(fs.existsSync(path.join(ROOT, 'public', seal.video)), `Missing seal video ${seal.video}`);
+    }
+    for (const song of spCat.SPONSALIA_SONGS) {
+      assert.ok(fs.existsSync(path.join(ROOT, 'public', song.url)), `Missing song ${song.url}`);
+    }
+
+    // Hub page shows updated counts and Minimalism filter pill
+    const hubHtml = await (await fetch(`${baseUrl}/invite/`)).text();
+    assert.match(hubHtml, /Studio Library \(89\)/);
+    assert.match(hubHtml, /Minimalism \(39\)/);
+
+    // Render distinct hero families + ZIP asset extraction
+    for (const slug of [
+      'sponsalia:sponsalia-n1',
+      'sponsalia:acquerello-italia',
+      'sponsalia:batticuore',
+      'sponsalia:villa-aurora',
+      'sponsalia:toile-bleu',
+    ]) {
+      const state = spMaker.createInitialSponsaliaState(slug);
+      const html = spRend.compileSponsaliaHtml(state, { mode: 'live', originUrl: baseUrl });
+      assert.match(html, /class="invito /);
+      assert.match(html, /id="countdown"/);
+      assert.match(html, /id="program"/);
+      assert.match(html, /id="travel"/);
+      assert.match(html, /id="dress"/);
+      assert.match(html, /id="gift"/);
+      assert.match(html, /id="rsvp"/);
+      assert.match(html, /id="faq"/);
+      assert.match(html, /class="bottomnav"/);
+      assert.match(html, /class="music-toggle"/);
+      assert.match(html, /scrollbar-width:none/);
+
+      const zipHtml = spRend.compileSponsaliaHtml(state, { mode: 'zip' });
+      const used = spRend.collectSponsaliaUsedAssets(zipHtml);
+      assert.ok(used.some((p) => p.startsWith('assets/sponsalia/css/')), 'ZIP HTML references localized CSS');
+      assert.ok(used.includes('assets/sponsalia/sponsaliaBridge.js'), 'ZIP HTML includes sponsaliaBridge.js');
+    }
+
+    const cssSample = fs.readFileSync(path.join(ROOT, 'public/assets/sponsalia/css/0zwn7mb16e0pe.css'), 'utf8');
+    const fontAssets = spRend.collectSponsaliaAssetsFromCss(cssSample);
+    assert.ok(fontAssets.length > 50 && fontAssets.every((p) => p.startsWith('assets/sponsalia/')));
+
+    // Sponsalia AI generate + AI widget edit + SQLite project round-trip + /api/rsvp + /p/<slug> publish
+    const aiGen = await fetch(`${baseUrl}/api/ai/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        prompt: 'Acquerello Italia botanical minimalist wedding for Giulia & Marco in Lake Como',
+        studioTheme: 'sponsalia:acquerello-italia',
+      }),
+    }).then((r) => r.json());
+    assert.ok(aiGen.patch);
+    assert.equal(aiGen.patch.mode, 'sponsalia');
+    assert.equal(aiGen.patch.theme, 'sponsalia:acquerello-italia');
+    assert.equal(aiGen.patch.couple.nameA, 'Giulia');
+    assert.equal(aiGen.patch.couple.nameB, 'Marco');
+
+    const spState = spMaker.createInitialSponsaliaState('sponsalia:acquerello-italia');
+    const aiHero = await fetch(`${baseUrl}/api/ai/edit-widget`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: 'sponsalia',
+        widgetKey: 'sp:hero',
+        instruction: 'Change names to Elena & Luca and date to September 18, 2027',
+        state: spState,
+      }),
+    }).then((r) => r.json());
+    assert.ok(aiHero.patch && aiHero.patch.couple);
+    assert.equal(aiHero.patch.couple.nameA, 'Elena');
+    assert.equal(aiHero.patch.couple.nameB, 'Luca');
+
+    const [aiProg, aiDress] = await Promise.all([
+      fetch(`${baseUrl}/api/ai/edit-widget`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'sponsalia',
+          widgetKey: 'sp:program',
+          instruction: 'Add midnight sparklers sendoff',
+          state: spState,
+        }),
+      }).then((r) => r.json()),
+      fetch(`${baseUrl}/api/ai/edit-widget`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'sponsalia',
+          widgetKey: 'sp:dresscode',
+          instruction: 'Sage green and Champagne Ivory formal garden attire',
+          state: spState,
+        }),
+      }).then((r) => r.json()),
+    ]);
+    assert.ok(aiProg.patch && aiProg.patch.program && Array.isArray(aiProg.patch.program.steps));
+    assert.ok(aiDress.patch && aiDress.patch.dresscode);
+
+    const saveSp = await fetch(`${baseUrl}/api/projects`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: 'Giulia & Marco Minimalism',
+        theme: 'sponsalia:acquerello-italia',
+        event_type: 'wedding',
+        state: spState,
+      }),
+    }).then((r) => r.json());
+    assert.equal(saveSp.ok, true);
+    const loadedSp = await fetch(`${baseUrl}/api/projects/${saveSp.id}`).then((r) => r.json());
+    assert.equal(loadedSp.state.maker, 'sponsalia');
+    assert.equal(loadedSp.state.templateId, 'acquerello-italia');
+
+    // Interactive party RSVP persistence for Sponsalia Minimalism invite_id
+    const spInviteId = `sp-${spState.templateId}`;
+    const rsvpPost = await fetch(`${baseUrl}/api/rsvp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        invite_id: spInviteId,
+        name: 'Sofia Conti',
+        attendance: 'yes',
+        guests: 2,
+        note: 'Vegetarian · Cannot wait!',
+      }),
+    });
+    assert.equal(rsvpPost.status, 201);
+    const rsvpList = await fetch(`${baseUrl}/api/rsvps?invite_id=${encodeURIComponent(spInviteId)}`).then((r) => r.json());
+    assert.ok(Array.isArray(rsvpList.rsvps) && rsvpList.rsvps.some((r) => r.guest_name === 'Sofia Conti'));
+
+    // Hosted Sponsalia publish
+    const spOrd = await fetch(`${baseUrl}/api/invite/order`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'sponsalia@example.com', cc: '+39', phone: '3470001122', code: 'FREE',
+        theme: 'sponsalia:acquerello-italia', type: 'wedding',
+        name1: spState.couple.nameA, name2: spState.couple.nameB, date: spState.couple.weddingDate,
+      }),
+    }).then((r) => r.json());
+    assert.equal(spOrd.free, true);
+    const hostedHtml = spRend.compileSponsaliaHtml(spState, { mode: 'export', originUrl: '' });
+    const spUnlock = await fetch(`${baseUrl}/api/invite/unlock`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        order_id: spOrd.order_id,
+        payment_id: spOrd.payment_id,
+        signature: spOrd.signature,
+        theme: 'sponsalia:acquerello-italia',
+        html: hostedHtml,
+        config: { name1: spState.couple.nameA, name2: spState.couple.nameB, date: spState.couple.weddingDate, title: 'Giulia & Marco' },
+      }),
+    }).then((r) => r.json());
+    assert.equal(spUnlock.ok, true);
+    const liveSp = await fetch(`${baseUrl}/p/${spUnlock.slug}`);
+    assert.equal(liveSp.status, 200);
+    const liveBody = await liveSp.text();
+    assert.match(liveBody, /\/js\/sponsaliaBridge\.js/);
+  });
+
   it('supports Luxury as the 3rd Widget Maker with 8-Step ON THE LIST workflows, Step 7 Decor/Design edits, Scene reordering, and RSVP No-out parity', async () => {
     const luxMod = await import(pathToFileURL(path.join(ROOT, 'public/js/luxuryMaker.js')).href);
     const makeHtml = await (await fetch(`${baseUrl}/invite/make`)).text();
@@ -536,7 +725,7 @@ describe('Invite Studio Scrollytelling + 8-Step Workflow Integration', () => {
     assert.match(makeHtml, /id="makerBaroqueBtn"/);
     assert.match(makeHtml, /id="makerLuxBtn"/);
     assert.match(makeHtml, /id="makerLuxMobileBtn"/);
-    assert.match(makeHtml, /aria-label="Default \(55\)"/);
+    assert.match(makeHtml, /aria-label="Default \(89\)"/);
     assert.match(makeHtml, /aria-label="Luxury \(31\)"/);
     assert.match(makeHtml, /id="playToggle"[\s\S]*id="zoomOutBtn"[\s\S]*id="zoomActualBtn"[\s\S]*id="zoomInBtn"/);
     const studioCssSrc = fs.readFileSync(path.join(ROOT, 'public/css/studio.css'), 'utf8');
@@ -562,12 +751,16 @@ describe('Invite Studio Scrollytelling + 8-Step Workflow Integration', () => {
     const bqRendSrc = fs.readFileSync(path.join(ROOT, 'public/js/baroqueRenderer.js'), 'utf8');
     assert.match(bqRendSrc, /ak-opening-lock/);
     assert.match(bqRendSrc, /html body button#music/);
+    assert.match(bqRendSrc, /scrollbar-width:\s*none/);
     const otlBridgeSrc = fs.readFileSync(path.join(ROOT, 'public/js/otlBridge.js'), 'utf8');
     assert.match(otlBridgeSrc, /clip-path:none!important/);
     assert.match(otlBridgeSrc, /fitLuxuryNames/);
     assert.match(otlBridgeSrc, /akLuxAudioBtn/);
+    assert.match(otlBridgeSrc, /scrollbar-width:none!important/);
     const guestRtSrc = fs.readFileSync(path.join(ROOT, 'public/js/guestRuntime.js'), 'utf8');
     assert.doesNotMatch(guestRtSrc, /if \(musicBtn && C\.song && !EDIT\)/);
+    const compSrc = fs.readFileSync(path.join(ROOT, 'public/js/inviteCompiler.js'), 'utf8');
+    assert.match(compSrc, /scrollbar-width:\s*none/);
 
     const lux = luxMod.createInitialLuxuryState('otl:ruby-hour');
     const built = luxMod.buildLuxuryScenes(lux);

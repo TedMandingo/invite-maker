@@ -1030,6 +1030,13 @@ button { cursor: pointer; }
   width: 100%;
   overflow: auto;
   padding: 4px 8px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.phone-stage::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
 }
 
 .phone {
@@ -1582,6 +1589,7 @@ button { cursor: pointer; }
   .grid2, .preset-grid, .font-grid, .gal-grid { grid-template-columns: 1fr; }
   .phone { --k: 0.806; }
   .design-sel { max-width: 124px; }
+  .prompt-bar .design-sel { flex: 1 1 150px; min-width: 0; max-width: 100%; }
   .hub-nav-in { padding: 0 10px; gap: 5px; }
   .brand { gap: 7px; }
   .brand-greet { font-size: 13px; }
@@ -2091,4 +2099,14 @@ button { cursor: pointer; }
 html, body {
   max-width: 100%;
   overflow-x: clip;
+}
+
+@media (max-width: 560px) {
+  .prompt-bar .cat-sel-wrap,
+  .prompt-bar .design-sel {
+    flex: 1 1 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
 }

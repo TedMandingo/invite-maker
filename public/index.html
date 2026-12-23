@@ -48,7 +48,7 @@
       <div class="halo-rings" aria-hidden="true"></div>
       <h1>Create Interactive <span class="kw-pill">3D Invitations</span></h1>
       <p>
-        Describe your celebration in plain words or start from any of our <strong>Studio Library (55)</strong> or <strong>Luxury Templates (31)</strong>. Generate bespoke scenes, live maps, countdowns, swatches, and RSVPs in seconds.
+        Describe your celebration in plain words or start from any of our <strong>Studio Library (89 · Minimalism &amp; Baroque)</strong> or <strong>Luxury Templates (31)</strong>. Generate bespoke scenes, live maps, countdowns, swatches, and RSVPs in seconds.
       </p>
 
       <div class="prompt-box">
@@ -58,18 +58,18 @@
         </div>
 
         <div class="chip-row" id="sampleChipRow">
+          <button type="button" class="prompt-chip" data-sample="Create an Acquerello Italia Minimalism invitation for Chiara &amp; Lorenzo on July 10, 2027 in Amalfi Positano with Italian watercolour scenes and live RSVP." data-sample-studio="sponsalia:acquerello-italia">Acquerello Minimalism</button>
           <button type="button" class="prompt-chip" data-sample="Create an Emerald Jharokha wedding invitation for Priya &amp; Vikram on March 14, 2027 at Taj Lake Palace in Udaipur with Haldi, Mehendi, Sangeet, Baraat, and live RSVP." data-sample-studio="emerald-jharokha">Udaipur Royal Wedding</button>
           <button type="button" class="prompt-chip" data-sample="Create a Ruby Velvet Luxury Collection invitation for Aurelia &amp; Sebastian on June 12, 2027 at The Hartwell Ballroom in Chicago with black-tie dress code and heartfelt letter." data-sample-lux="otl:ruby-hour">Ruby Hour Luxury</button>
           <button type="button" class="prompt-chip" data-sample="Create a playful Love Simulator RPG wedding invitation for Madison &amp; Tyler on August 22, 2027 at Magnolia Hill Estate in Austin with party goals and Sim HUD meters." data-sample-lux="otl:love-simulator">Love Simulator RPG</button>
-          <button type="button" class="prompt-chip" data-sample="Create a Christmas Family Album keepsake greeting card for the Sharma family with winter train memories and parcels under the tree." data-sample-lux="otl:christmas-family-album">Family Christmas Album</button>
         </div>
 
         <div class="prompt-bar">
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0;">
             <button type="button" id="toggleBriefBtn" class="btn-outline btn-sm">Guided Brief</button>
             <div class="cat-sel-wrap" id="promptStudioWrap">
-              <select id="promptStudioSel" class="design-sel" aria-label="Studio Library Category (55)">
-                <option value="">Studio Library (55)…</option>
+              <select id="promptStudioSel" class="design-sel" aria-label="Studio Library Category (89)">
+                <option value="">Studio Library (89)…</option>
               </select>
             </div>
             <div class="cat-sel-wrap" id="promptLuxWrap">
@@ -132,16 +132,16 @@
       <div class="hub-tabs">
         <div>
           <h2 class="hub-section-title">Invitation Templates</h2>
-          <p id="gallerySubTxt" style="margin:3px 0 0;font-size:12.5px;color:var(--muted);">Browse all 55 Studio Library templates (50 Invite-Maker + 5 Originals) or switch to 31 Luxury Templates.</p>
+          <p id="gallerySubTxt" style="margin:3px 0 0;font-size:12.5px;color:var(--muted);">Browse Minimalism (39 · 34 Sponsalia + 5 Editorial 3D), Baroque (50), or Luxury Templates (31).</p>
         </div>
         <div class="cat-filters" id="catFilters" role="tablist" aria-label="Filter designs">
-          <button type="button" class="cat-pill active" data-filter="all">Studio Library (55)</button>
+          <button type="button" class="cat-pill active" data-filter="all">Studio Library (89)</button>
+          <button type="button" class="cat-pill" data-filter="minimalism">Minimalism (39)</button>
+          <button type="button" class="cat-pill" data-filter="baroque">Baroque (50)</button>
           <button type="button" class="cat-pill lux-cat-pill" data-filter="luxury">Luxury Templates (31)</button>
           <button type="button" class="cat-pill" data-filter="hindu">Hindu</button>
           <button type="button" class="cat-pill" data-filter="christian">Christian</button>
           <button type="button" class="cat-pill" data-filter="muslim">Muslim</button>
-          <button type="button" class="cat-pill" data-filter="editorial">Editorial 3D</button>
-          <button type="button" class="cat-pill" data-filter="minimal">Minimal</button>
         </div>
       </div>
 
@@ -227,8 +227,8 @@
       <h2 class="hub-section-title">Frequently Asked Questions</h2>
       <div class="faq-list">
         <details class="faq-item">
-          <summary>What is included across Studio Library (55) and Luxury Templates (31)?</summary>
-          <div class="faq-item-bd">You get all 50 animated Studio Templates (Hindu, Christian, Muslim, and Universal) plus 5 Editorial 3D originals in Studio Library, alongside all 31 Luxury Collection invitations &amp; greeting cards—all with localized fonts, media, soundtracks, ZIP downloads, and live <code>/p/&lt;slug&gt;</code> links.</div>
+          <summary>What is included across Studio Library (89) and Luxury Templates (31)?</summary>
+          <div class="faq-item-bd">You get all 34 Sponsalia Minimalism editorial themes + 5 Editorial 3D originals under Minimalism (39), all 50 animated Baroque Studio Templates, alongside all 31 Luxury Collection invitations &amp; greeting cards—all with localized fonts, media, soundtracks, ZIP downloads, and live <code>/p/&lt;slug&gt;</code> links.</div>
         </details>
         <details class="faq-item">
           <summary>How many guests can open my invitation?</summary>
@@ -276,6 +276,9 @@
 
   <script type="module">
     import { THEMES, OTL_THEMES, getTheme } from '/js/themes.js';
+    import { SPONSALIA_SEALS, getSponsaliaTemplate, isSponsaliaSlug } from '/js/sponsaliaCatalog.js';
+    import { createInitialSponsaliaState, mergeAiPatchIntoSponsalia, computeSponsaliaIdentity } from '/js/sponsaliaMaker.js';
+    import { compileSponsaliaHtml } from '/js/sponsaliaRenderer.js';
     import { createDefaultState, computeIdentityParts } from '/js/state.js';
     import { createBaroqueState, computeBaroqueIdentity } from '/js/baroqueState.js';
     import { createInitialLuxuryState, mergeAiPatchIntoLuxury, getLuxuryCategory } from '/js/luxuryMaker.js';
@@ -329,11 +332,12 @@
 
     // Populate the TWO separate category dropdowns in Hub prompt bar
     const studioGroups = [
+      { label: 'Minimalism · Sponsalia', items: THEMES.filter((t) => t.isSponsalia) },
+      { label: 'Minimalism · Editorial 3D', items: THEMES.filter((t) => !t.fromInviteMaker && !t.isSponsalia) },
       { label: 'Baroque · Hindu Studio', items: THEMES.filter((t) => t.fromInviteMaker && t.faith === 'hindu') },
       { label: 'Baroque · Christian Studio', items: THEMES.filter((t) => t.fromInviteMaker && t.faith === 'christian') },
       { label: 'Baroque · Muslim Studio', items: THEMES.filter((t) => t.fromInviteMaker && t.faith === 'muslim') },
       { label: 'Baroque · Neutral Studio', items: THEMES.filter((t) => t.fromInviteMaker && (t.faith === 'minimal' || t.faith === 'any')) },
-      { label: 'Minimalism · Editorial 3D', items: THEMES.filter((t) => !t.fromInviteMaker) },
     ];
     promptStudioSel.innerHTML = `<option value="">Studio Library (${THEMES.length})…</option>` +
       studioGroups.filter((g) => g.items.length).map((g) =>
@@ -445,6 +449,64 @@
     }
 
     async function openStudioPreviewModal(t) {
+      if (t.isSponsalia) {
+        const spDemo = createInitialSponsaliaState(t.slug);
+        const tpl = getSponsaliaTemplate(t.slug);
+        const sealObj = SPONSALIA_SEALS.find((s) => s.id === spDemo.seal);
+        const video = sealObj?.video || '';
+        const cover = t.vetrinaUrl ? `/${t.vetrinaUrl}` : (t.coverUrl ? `/${t.coverUrl}` : '');
+        const demoHtml = compileSponsaliaHtml(spDemo, { mode: 'live', originUrl: window.location.origin, inviteId: `demo-${tpl.id}` });
+        modalCard.style.maxWidth = '740px';
+        document.getElementById('modalTitle').textContent = t.name;
+        document.getElementById('modalSub').textContent = `Minimalism · Sponsalia · ${tpl.style}`;
+        document.getElementById('modalBody').innerHTML = `
+          <div class="lux-preview-modal-stage">
+            <div>
+              ${video ? `
+                <div class="seg" id="pvStTabBar" style="margin-bottom:10px;">
+                  <button type="button" class="seg-btn active" data-st-tab="site">${icon('phone', 12)} Live Minimalism Invite</button>
+                  <button type="button" class="seg-btn" data-st-tab="video">${icon('video', 12)} Seal Video Intro</button>
+                </div>
+              ` : ''}
+              <div class="lux-preview-frame-wrap" id="stPvStage"></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div class="insp-card" style="padding:12px;">
+                <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);">Minimalism Design Details</div>
+                <div style="font-size:13px;font-weight:700;margin-top:4px;">${esc(t.name)}</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:4px;">Style: ${esc(tpl.style)}</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;">${esc(tpl.tagline)}</div>
+              </div>
+              <button type="button" class="btn-primary" id="useStFromPv" style="justify-content:center;">Customize in Minimalism ${icon('arrowUpRight', 13)}</button>
+            </div>
+          </div>
+        `;
+        document.getElementById('modalFoot').innerHTML = `<button type="button" class="btn-outline" id="closeStPvBtn">Close</button>`;
+        document.getElementById('closeStPvBtn').onclick = () => { mb.hidden = true; modalCard.style.maxWidth = ''; };
+        document.getElementById('useStFromPv').onclick = () => { mb.hidden = true; createAndOpenProject(t.slug); };
+        const stEl = document.getElementById('stPvStage');
+        const mountSite = () => {
+          const ifr = document.createElement('iframe');
+          ifr.title = `${t.name} preview`;
+          ifr.srcdoc = demoHtml;
+          stEl.innerHTML = '';
+          stEl.appendChild(ifr);
+        };
+        mountSite();
+        mb.hidden = false;
+        document.querySelectorAll('[data-st-tab]').forEach((btn) => {
+          btn.onclick = () => {
+            document.querySelectorAll('[data-st-tab]').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            if (btn.dataset.stTab === 'video' && video) {
+              stEl.innerHTML = `<video src="${esc(video)}" poster="${esc(cover)}" controls autoplay muted loop playsinline></video>`;
+            } else {
+              mountSite();
+            }
+          };
+        });
+        return;
+      }
       const cover = t.coverUrl ? `/${t.coverUrl}` : '';
       const video = t.videoUrl ? `/${t.videoUrl}` : '';
       modalCard.style.maxWidth = '740px';
@@ -518,10 +580,40 @@
       luxPanel.hidden = true;
       const items = filter === 'all'
         ? THEMES
-        : THEMES.filter((t) => t.faith === filter || (filter === 'minimal' && t.studioFaith === 'any'));
+        : filter === 'minimalism'
+          ? THEMES.filter((t) => !t.fromInviteMaker)
+          : filter === 'baroque'
+            ? THEMES.filter((t) => t.fromInviteMaker)
+            : THEMES.filter((t) => t.faith === filter || (filter === 'minimal' && t.studioFaith === 'any'));
       grid.className = 'cat-grid lux-grid';
 
       grid.innerHTML = items.map((t, idx) => {
+        if (t.isSponsalia && (t.vetrinaUrl || t.coverUrl)) {
+          const cover = `/${t.vetrinaUrl || t.coverUrl}`;
+          return `
+            <article class="theme-card lux-card" data-studio-slug="${esc(t.slug)}">
+              <div class="lux-media">
+                <img src="${esc(cover)}" alt="${esc(t.name)} Minimalism preview" loading="lazy" />
+                <div class="lux-top-badges">
+                  <span class="lux-pill">${esc(t.style || 'Minimalism')}</span>
+                  <span class="lux-pill">Minimalism</span>
+                </div>
+                <button type="button" class="lux-preview-fab" data-studio-preview="${esc(t.slug)}" title="Preview ${esc(t.name)}" aria-label="Preview ${esc(t.name)}">${icon('arrowUpRight', 14)}</button>
+              </div>
+              <div class="theme-card-bd">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <strong style="font-size:14px;">${esc(t.name)}</strong>
+                  <span style="font-size:10.5px;text-transform:uppercase;color:var(--muted);font-weight:700;">Minimalism</span>
+                </div>
+                <div style="font-size:12px;color:var(--muted);">${esc(t.stageLabel)}</div>
+                <div class="lux-card-acts">
+                  <button type="button" class="btn-primary btn-sm" style="justify-content:center;" data-use-theme="${esc(t.slug)}">Use Template</button>
+                  <button type="button" class="btn-outline btn-sm" data-studio-preview="${esc(t.slug)}">Demo</button>
+                </div>
+              </div>
+            </article>
+          `;
+        }
         if (t.fromInviteMaker && t.coverUrl) {
           const cover = `/${t.coverUrl}`;
           const video = t.videoUrl ? `/${t.videoUrl}` : '';
@@ -745,6 +837,27 @@
       }
 
       const themeObj = getTheme(slug);
+      if (isSponsaliaSlug(slug) || themeObj?.isSponsalia || customPatch?.mode === 'sponsalia') {
+        const spSlug = isSponsaliaSlug(slug) ? slug : 'sponsalia:sponsalia-n1';
+        const spState = createInitialSponsaliaState(spSlug);
+        if (customPatch) mergeAiPatchIntoSponsalia(spState, customPatch);
+        const spId = computeSponsaliaIdentity(spState);
+        const res = await fetch('/api/projects', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: spId.title,
+            theme: spState.themeSlug,
+            event_type: 'wedding',
+            prompt_text: customPatch?.promptText || '',
+            state: spState,
+          }),
+        });
+        const data = await res.json();
+        setActiveProjectId(data.id);
+        window.location.href = `/invite/make?project=${encodeURIComponent(data.id)}`;
+        return;
+      }
       if (themeObj && themeObj.fromInviteMaker && customPatch?.mode !== 'minimalism') {
         const occ = customPatch?.type === 'home' ? 'griha' : (customPatch?.type || 'wedding');
         const bqState = createBaroqueState(slug, occ);

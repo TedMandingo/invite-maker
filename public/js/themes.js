@@ -1,4 +1,5 @@
 import { OTL_THEMES } from './otlThemes.js';
+import { SPONSALIA_TEMPLATES } from './sponsaliaCatalog.js';
 export { OTL_THEMES };
 
 export const COLOR_SWATCHES = [
@@ -211,6 +212,35 @@ export const THEMES = [
     "fromInviteMaker": false,
     "emblem": "ganesha"
   },
+  ...SPONSALIA_TEMPLATES.map((sp) => ({
+    slug: sp.slug,
+    name: sp.name,
+    faith: 'minimal',
+    isNew: true,
+    isSponsalia: true,
+    templateId: sp.id,
+    style: sp.style,
+    stage: 'envelope',
+    stageLabel: `${sp.style} · Sponsalia`,
+    particle: 'petals',
+    bg: sp.baseVars['--c-wine-900'] || '#2b1a20',
+    surface: sp.baseVars['--c-ivory-50'] || '#fbf7f2',
+    card: sp.baseVars['--c-ivory-100'] || '#fffdfa',
+    accent: sp.baseVars['--c-gold-500'] || '#8f1426',
+    accent2: sp.baseVars['--c-wine-800'] || '#4a1b24',
+    gold: sp.baseVars['--c-gold-300'] || '#d9b47c',
+    ink: sp.baseVars['--c-ink-900'] || '#241819',
+    inkOnDark: sp.baseVars['--c-ivory-50'] || '#fbf7f2',
+    muted: sp.baseVars['--c-ink-500'] || '#6b5b5e',
+    fontDisplay: sp.baseVars['--font-display'] || "'Cormorant Garamond', Georgia, serif",
+    fontScript: sp.baseVars['--font-script'] || "'Pinyon Script', cursive",
+    fontBody: sp.baseVars['--font-serif'] || "'EB Garamond', Georgia, serif",
+    defaultTrack: sp.demo?.song || 'canon-in-d',
+    coverUrl: sp.thumb ? sp.thumb.replace(/^\/+/, '') : '',
+    vetrinaUrl: sp.vetrina ? sp.vetrina.replace(/^\/+/, '') : '',
+    fromInviteMaker: false,
+    emblem: 'minimal',
+  })),
   {
     "slug": "rose-garden",
     "name": "Rose Garden",

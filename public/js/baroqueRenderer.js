@@ -309,6 +309,15 @@ function buildCustomCss(bq, { mode = 'edit', activeSection = '' } = {}) {
       margin: 0 auto !important;
       overflow-x: hidden !important;
     }
+    html, body, * {
+      scrollbar-width: none !important;
+      -ms-overflow-style: none !important;
+    }
+    *::-webkit-scrollbar, html::-webkit-scrollbar, body::-webkit-scrollbar {
+      width: 0 !important;
+      height: 0 !important;
+      display: none !important;
+    }
     main, main > section, #front, #date, .after, .bye, .details, .venue, .ev-wrap, .story, .reception, .rsvp, .map-box, .dressrow, .akf {
       margin-left: auto !important;
       margin-right: auto !important;
@@ -411,6 +420,10 @@ function buildBaroqueEditorListener(bq, songUrl, isExport, activeSection = '') {
       var akf = mainEl.querySelector('.akf') || document.querySelector('.akf');
       if (akf) mainEl.insertAdjacentElement('afterend', akf);
     }
+    var scrollFix = document.getElementById('ak-live-scrollbar-fix') || document.createElement('style');
+    scrollFix.id = 'ak-live-scrollbar-fix';
+    scrollFix.textContent = 'html,body,*{scrollbar-width:none!important;-ms-overflow-style:none!important}*::-webkit-scrollbar,html::-webkit-scrollbar,body::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}';
+    document.head.appendChild(scrollFix);
     if (enabled.music === false) {
       var mbtn = document.getElementById('music');
       if (mbtn) mbtn.style.display = 'none';

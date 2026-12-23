@@ -23,6 +23,35 @@ const THEME_KEYWORDS = [
   { slug: 'kumkum-red', words: ['kumkum', 'red', 'traditional', 'vivah'] },
 ];
 
+const SPONSALIA_KEYWORDS = [
+  { slug: 'sponsalia:acquerello-italia', words: ['acquerello', 'amalfi', 'positano', 'lemon', 'watercolour italia'] },
+  { slug: 'sponsalia:batticuore', words: ['batticuore', 'heart', 'playful'] },
+  { slug: 'sponsalia:strawberry-matcha', words: ['strawberry', 'matcha'] },
+  { slug: 'sponsalia:winter-matcha', words: ['winter matcha', 'winter green'] },
+  { slug: 'sponsalia:lago-dei-cigni', words: ['lago', 'como', 'swan lake', 'lakeside'] },
+  { slug: 'sponsalia:tuscany-chic', words: ['tuscany', 'chianti', 'terracotta', 'vineyard'] },
+  { slug: 'sponsalia:carrara', words: ['carrara', 'marble'] },
+  { slug: 'sponsalia:velluto', words: ['velluto', 'velvet stationery'] },
+  { slug: 'sponsalia:dentelle', words: ['dentelle', 'lace'] },
+  { slug: 'sponsalia:riviera-70', words: ['riviera', '70s', 'coastline'] },
+  { slug: 'sponsalia:toile-bleu', words: ['toile', 'jouy', 'toile bleu'] },
+  { slug: 'sponsalia:botanico-romantico', words: ['botanico', 'botanical italian'] },
+  { slug: 'sponsalia:eucalyptus', words: ['eucalyptus', 'sage leaf'] },
+  { slug: 'sponsalia:roseraie', words: ['roseraie', 'rose garden'] },
+  { slug: 'sponsalia:villa-aurora', words: ['villa aurora', 'curtain reveal'] },
+  { slug: 'sponsalia:villa-cortina', words: ['villa cortina', 'cortina'] },
+  { slug: 'sponsalia:volta-celeste', words: ['volta celeste', 'celestial sky'] },
+  { slug: 'sponsalia:sponsalia-n1', words: ['sponsalia', 'vogue', 'editorial magazine', 'minimalism'] },
+];
+
+function pickSponsaliaTheme(text, fallbackSlug = 'sponsalia:sponsalia-n1') {
+  const lower = String(text || '').toLowerCase();
+  for (const entry of SPONSALIA_KEYWORDS) {
+    if (entry.words.some((w) => lower.includes(w))) return entry.slug;
+  }
+  return fallbackSlug;
+}
+
 const LUXURY_KEYWORDS = [
   { slug: 'otl:love-simulator', words: ['simulator', 'pixel', 'rpg', 'hud', 'game', '8-bit'] },
   { slug: 'otl:arabian-veil', words: ['arabian', 'abu dhabi', 'dubai', 'zarf', 'nikah'] },
@@ -245,11 +274,14 @@ function buildLuxuryAiPatch({ detectedOccasion, namesDisplay, name1, name2, date
 
 function synthesizeProjectOffline({ prompt = '', brief = {}, themeSlug = '', occasion = '', mode = '' }) {
   const combined = `${prompt}\n${Object.values(brief || {}).filter(Boolean).join('\n')}`.trim();
-  const isLux = mode === 'luxury' || String(themeSlug).startsWith('otl:') || /\b(luxury collection|snow globe|locket|rpg hud|carousel)\b/i.test(combined);
+  const isSp = mode === 'sponsalia' || String(themeSlug).startsWith('sponsalia:') || /\b(sponsalia|acquerello|positano|batticuore|dentelle|carrara|tuscany chic|toile bleu|minimalism)\b/i.test(combined);
+  const isLux = !isSp && (mode === 'luxury' || String(themeSlug).startsWith('otl:') || /\b(luxury collection|snow globe|locket|rpg hud|carousel)\b/i.test(combined));
   const detectedOccasion = occasion || detectOccasion(combined, 'wedding');
-  const chosenTheme = isLux
-    ? (String(themeSlug).startsWith('otl:') ? themeSlug : pickLuxuryTheme(combined, 'otl:ruby-hour'))
-    : (themeSlug || pickTheme(combined, 'kumkum-red'));
+  const chosenTheme = isSp
+    ? (String(themeSlug).startsWith('sponsalia:') ? themeSlug : pickSponsaliaTheme(combined, 'sponsalia:sponsalia-n1'))
+    : isLux
+      ? (String(themeSlug).startsWith('otl:') ? themeSlug : pickLuxuryTheme(combined, 'otl:ruby-hour'))
+      : (themeSlug || pickTheme(combined, 'kumkum-red'));
   const [n1, n2] = parseCoupleNames(combined);
   const date = brief.date || parseDateFromPrompt(combined);
   const time = brief.time || parseTimeFromPrompt(combined);
@@ -345,6 +377,27 @@ function synthesizeProjectOffline({ prompt = '', brief = {}, themeSlug = '', occ
       aiWorkflow: workflow,
       promptText: prompt,
   };
+
+  if (isSp) {
+    return {
+      source: 'built-in-synthesizer',
+      patch: {
+        ...basePatch,
+        mode: 'sponsalia',
+        couple: { nameA: name1, nameB: name2 || 'James', weddingDate: date, weddingTime: time },
+        hero: { eyebrow: letterHeadline, place: `${venueName} · ${city}`, dateLong: date },
+        countdown: { eyebrow: 'The countdown', title: 'Until we say I do', sotto: `${city} · ${date}` },
+        storia: { text: letterBody },
+        program: {
+          title: 'The Programme',
+          kicker: date,
+          steps: events.map((e) => ({ time: e.time, title: e.name, desc: `${e.dress || 'Evening gathering'} at ${e.venue || venueName}` })),
+        },
+        dresscode: { eyebrow: 'Dress code', title: dressPalette[0]?.label || 'Formal Elegance', note: dressPalette[0]?.note || 'Evening attire warmly encouraged.' },
+        faq: { title: 'Frequently Asked Questions', items: faqs },
+      },
+    };
+  }
 
   if (isLux) {
     return {
@@ -608,7 +661,62 @@ function applyOfflineBaroqueWidgetEdit({ instruction = '', widgetKey = 'couple',
   };
 }
 
+function applyOfflineSponsaliaWidgetEdit({ instruction = '', widgetKey = 'hero', state = {} }) {
+  const key = widgetKey.replace(/^sp:/, '');
+  const lower = instruction.toLowerCase();
+  const names = `${state.couple?.nameA || 'Emily'} & ${state.couple?.nameB || 'James'}`;
+
+  if (key === 'hero') {
+    const [n1, n2] = parseCoupleNames(instruction);
+    if (n1) {
+      return {
+        summary: `Updated hero names to ${n2 ? `${n1} & ${n2}` : n1}.`,
+        patch: { couple: { ...(state.couple || {}), nameA: n1, nameB: n2 || state.couple?.nameB || '' } },
+      };
+    }
+    return {
+      summary: 'Refined hero editorial framing.',
+      patch: { hero: { ...(state.hero || {}), eyebrow: lower.includes('formal') ? 'Together with their families, request the honour of your presence' : instruction.trim() || state.hero?.eyebrow } },
+    };
+  }
+  if (key === 'storia') {
+    return {
+      summary: 'Updated story prose.',
+      patch: { storia: { ...(state.storia || {}), text: lower.includes('warm') || lower.includes('italian') ? `Somewhere between sunlit courtyards and late-night laughter, ${names} found their forever. We cannot wait to welcome you to our next chapter.` : instruction.trim() } },
+    };
+  }
+  if (key === 'program') {
+    const cur = Array.isArray(state.program?.steps) ? [...state.program.steps] : [];
+    cur.push({ time: '17:30', title: instruction.trim().slice(0, 48) || 'Welcome Aperitivo', desc: 'Chilled aperitifs & acoustic strings on the terrace.' });
+    return { summary: 'Added moment to the Sponsalia programme.', patch: { program: { ...(state.program || {}), steps: cur } } };
+  }
+  if (key === 'dresscode') {
+    const sage = lower.includes('sage') || lower.includes('champagne');
+    const palette = sage ? ['#6f7b5c', '#e9dec8', '#fbf7f2', '#2c3323'] : ['#2b1a20', '#8f5d46', '#d9c5bb', '#f7f1e6'];
+    return {
+      summary: 'Updated dress code swatches and attire note.',
+      patch: { dresscode: { ...(state.dresscode || {}), note: instruction.trim() || 'Seasonal eveningwear encouraged.', palette } },
+    };
+  }
+  if (key === 'faq') {
+    const items = Array.isArray(state.faq?.items) ? [...state.faq.items] : [];
+    items.push({ q: 'Are children invited & is there dress guidance?', a: instruction.trim() || 'Family members are warmly welcomed; evening formal attire requested.' });
+    return { summary: 'Added FAQ accordion entry.', patch: { faq: { ...(state.faq || {}), items } } };
+  }
+  if (key === 'opening') {
+    const seal = lower.includes('gold') ? 'gold' : lower.includes('burgundy') ? 'carta-bordeaux-fiocco' : state.seal || 'red';
+    return { summary: `Switched envelope intro seal to ${seal}.`, patch: { seal } };
+  }
+  return {
+    summary: `Applied Sponsalia edit to ${key}.`,
+    patch: { countdown: { ...(state.countdown || {}), title: instruction.trim().slice(0, 80) || state.countdown?.title } },
+  };
+}
+
 function applyOfflineWidgetEdit({ instruction = '', widgetKey = 'letter', state = {}, mode = '' }) {
+  if (mode === 'sponsalia' || state?.maker === 'sponsalia' || String(widgetKey).startsWith('sp:')) {
+    return applyOfflineSponsaliaWidgetEdit({ instruction, widgetKey, state });
+  }
   if (mode === 'baroque' || state?.mode === 'baroque' || String(widgetKey).startsWith('baroque:')) {
     return applyOfflineBaroqueWidgetEdit({ instruction, widgetKey, state });
   }
