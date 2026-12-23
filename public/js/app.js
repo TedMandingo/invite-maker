@@ -100,6 +100,9 @@ const aiSettingsBtn = document.getElementById('aiSettingsBtn');
 const resetBtn = document.getElementById('resetBtn');
 const downloadBtn = document.getElementById('downloadBtn');
 const playToggle = document.getElementById('playToggle');
+const zoomOutBtn = document.getElementById('zoomOutBtn');
+const zoomActualBtn = document.getElementById('zoomActualBtn');
+const zoomInBtn = document.getElementById('zoomInBtn');
 const pvStatus = document.getElementById('pvStatus');
 const pvBufA = document.getElementById('pvBufA');
 const pvBufB = document.getElementById('pvBufB');
@@ -1344,8 +1347,79 @@ mobileBar.querySelectorAll('[data-mpane]').forEach((btn) => {
   };
 });
 
-vpPhoneBtn.onclick = () => { vpPhoneBtn.classList.add('active'); vpDesktopBtn.classList.remove('active'); phoneFrame.classList.remove('desktop-mode'); };
-vpDesktopBtn.onclick = () => { vpDesktopBtn.classList.add('active'); vpPhoneBtn.classList.remove('active'); phoneFrame.classList.add('desktop-mode'); };
+const ZOOM_STEPS = [0.5, 0.6, 0.7, 0.806, 0.9, 1.0, 1.15, 1.3, 1.45];
+let previewZoom = null;
+
+function getEffectiveZoom() {
+  if (typeof previewZoom === 'number') return previewZoom;
+  if (phoneFrame.classList.contains('desktop-mode')) return 1.0;
+  phoneFrame.style.removeProperty('--k');
+  const raw = parseFloat(getComputedStyle(phoneFrame).getPropertyValue('--k'));
+  return Number.isFinite(raw) && raw > 0 ? raw : 0.806;
+}
+
+function syncZoomControls() {
+  const cur = getEffectiveZoom();
+  const isActual = Math.abs(cur - 1.0) < 0.015;
+  const pct = Math.round(cur * 100);
+  if (zoomActualBtn) {
+    zoomActualBtn.classList.toggle('active', isActual);
+    zoomActualBtn.setAttribute('aria-pressed', String(isActual));
+    zoomActualBtn.title = `Actual size (100% · current ${pct}%)`;
+  }
+  if (zoomOutBtn) zoomOutBtn.disabled = cur <= ZOOM_STEPS[0] + 0.01;
+  if (zoomInBtn) zoomInBtn.disabled = cur >= ZOOM_STEPS[ZOOM_STEPS.length - 1] - 0.01;
+}
+
+function applyPreviewZoom(nextScale) {
+  previewZoom = nextScale;
+  if (phoneFrame.classList.contains('desktop-mode')) {
+    phoneFrame.style.removeProperty('--k');
+    phoneFrame.style.setProperty('--dz', String(nextScale));
+  } else {
+    phoneFrame.style.removeProperty('--dz');
+    phoneFrame.style.setProperty('--k', String(nextScale));
+  }
+  syncZoomControls();
+}
+
+zoomOutBtn?.addEventListener('click', () => {
+  const cur = getEffectiveZoom();
+  const prev = [...ZOOM_STEPS].reverse().find((s) => s < cur - 0.015);
+  if (prev !== undefined) applyPreviewZoom(prev);
+});
+
+zoomInBtn?.addEventListener('click', () => {
+  const cur = getEffectiveZoom();
+  const next = ZOOM_STEPS.find((s) => s > cur + 0.015);
+  if (next !== undefined) applyPreviewZoom(next);
+});
+
+zoomActualBtn?.addEventListener('click', () => {
+  applyPreviewZoom(1.0);
+});
+
+window.addEventListener('resize', () => {
+  if (previewZoom === null) syncZoomControls();
+});
+
+vpPhoneBtn.onclick = () => {
+  vpPhoneBtn.classList.add('active');
+  vpDesktopBtn.classList.remove('active');
+  phoneFrame.classList.remove('desktop-mode');
+  phoneFrame.style.removeProperty('--dz');
+  if (typeof previewZoom === 'number') phoneFrame.style.setProperty('--k', String(previewZoom));
+  else phoneFrame.style.removeProperty('--k');
+  syncZoomControls();
+};
+vpDesktopBtn.onclick = () => {
+  vpDesktopBtn.classList.add('active');
+  vpPhoneBtn.classList.remove('active');
+  phoneFrame.classList.add('desktop-mode');
+  phoneFrame.style.removeProperty('--k');
+  if (typeof previewZoom === 'number') phoneFrame.style.setProperty('--dz', String(previewZoom));
+  syncZoomControls();
+};
 
 projTitleInp.oninput = () => {
   if (isLuxMode()) lux.customProjectTitle = projTitleInp.value;
@@ -1560,6 +1634,8 @@ function hydrateStudioChrome() {
     ['lTabWidgets', `${icon('layers', 13)}<span>Widgets</span>`],
     ['lTabGuide', `${icon('book', 13)}<span>8-Step Guide</span>`],
     ['playToggle', `${icon('play', 12)}<span>Play preview</span>`],
+    ['zoomOutBtn', icon('zoomOut', 13)],
+    ['zoomInBtn', icon('zoomIn', 13)],
     ['aiEditBtn', `${icon('sparkles', 13)}<span>Apply</span><span class="btn-circle-ico">${icon('arrowUpRight', 11)}</span>`],
     ['rTabWidget', `${icon('sliders', 13)}<span>Widget</span>`],
     ['rTabStyle', `${icon('palette', 13)}<span>Design</span>`],
@@ -1578,4 +1654,5 @@ function hydrateStudioChrome() {
 hydrateStudioChrome();
 await initState();
 populateCategoryDropdowns();
+syncZoomControls();
 await renderWorkspace(isLuxMode() ? null : 'opening', true);

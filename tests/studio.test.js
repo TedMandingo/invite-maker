@@ -538,6 +538,9 @@ describe('Invite Studio Scrollytelling + 8-Step Workflow Integration', () => {
     assert.match(makeHtml, /id="makerLuxMobileBtn"/);
     assert.match(makeHtml, /aria-label="Default \(55\)"/);
     assert.match(makeHtml, /aria-label="Luxury \(31\)"/);
+    assert.match(makeHtml, /id="playToggle"[\s\S]*id="zoomOutBtn"[\s\S]*id="zoomActualBtn"[\s\S]*id="zoomInBtn"/);
+    const studioCssSrc = fs.readFileSync(path.join(ROOT, 'public/css/studio.css'), 'utf8');
+    assert.match(studioCssSrc, /--k:\s*0\.806/);
 
     const compMod = await import(pathToFileURL(path.join(ROOT, 'public/js/inviteCompiler.js')).href);
     const minStateMod = await import(pathToFileURL(path.join(ROOT, 'public/js/state.js')).href);

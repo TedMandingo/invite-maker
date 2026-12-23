@@ -965,17 +965,34 @@ button { cursor: pointer; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 12px 12px 112px;
+  padding: 8px 12px 98px;
   min-height: 0;
   overflow: hidden;
 }
 
 .stage-top-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 6px;
   max-width: 100%;
+  flex-shrink: 0;
+  z-index: 5;
+}
+
+.pv-zoom-grp {
+  flex-shrink: 0;
+}
+.pv-zoom-grp button {
+  padding: 4px 8px;
+  font-size: 11.5px;
+  line-height: 1.1;
+}
+.pv-zoom-grp button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
 }
 
 .pv-pill {
@@ -1007,15 +1024,18 @@ button { cursor: pointer; }
 }
 
 .phone-stage {
-  display: grid;
-  place-items: center;
+  display: flex;
   flex: 1;
   min-height: 0;
   width: 100%;
+  overflow: auto;
+  padding: 4px 8px;
 }
 
 .phone {
-  --k: 0.62;
+  --k: 0.806;
+  margin: auto;
+  flex-shrink: 0;
   box-sizing: content-box;
   width: calc(390px * var(--k));
   height: calc(820px * var(--k));
@@ -1035,6 +1055,8 @@ button { cursor: pointer; }
   max-height: 660px;
   border-radius: 24px;
   padding: 0;
+  transform: scale(var(--dz, 1));
+  transform-origin: center center;
 }
 
 .phone.desktop-mode .island { display: none; }
@@ -1492,7 +1514,7 @@ button { cursor: pointer; }
   }
   .maker-cat-btn { padding: 7px 6px; }
   .mc-txt strong { font-size: 11px; }
-  .phone { --k: 0.52; }
+  .phone { --k: 0.676; }
 }
 
 @media (max-width: 980px) {
@@ -1548,7 +1570,7 @@ button { cursor: pointer; }
   .studio-shell[data-mobile-pane="center"] .pane-center { display: flex; padding-bottom: 84px; overflow: visible; }
   .studio-shell[data-mobile-pane="center"] .ai-bar { position: relative; left: auto; right: auto; bottom: auto; width: 100%; margin-top: 12px; z-index: 20; }
   .studio-shell[data-mobile-pane="right"] .pane-right { display: flex; }
-  .phone { --k: 0.68; }
+  .phone { --k: 0.884; }
   .proj-title-inp { width: 104px; }
   .stage-top-bar { width: 100%; justify-content: center; gap: 5px; }
   .pv-pill { padding: 4px 9px; font-size: 11px; }
@@ -1558,7 +1580,7 @@ button { cursor: pointer; }
 
 @media (max-width: 560px) {
   .grid2, .preset-grid, .font-grid, .gal-grid { grid-template-columns: 1fr; }
-  .phone { --k: 0.62; }
+  .phone { --k: 0.806; }
   .design-sel { max-width: 124px; }
   .hub-nav-in { padding: 0 10px; gap: 5px; }
   .brand { gap: 7px; }
