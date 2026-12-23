@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Invite Studio Editor · Scrollytelling 3D Invitation Builder</title>
+  <link rel="icon" href="/assets/icons/favicon.ico" />
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
+  <script>
+    (function () {
+      try {
+        var m = localStorage.getItem('invite-studio-ui-mode') || 'system';
+        if (m !== 'light' && m !== 'dark' && m !== 'system') m = 'system';
+        var dark = m === 'dark' || (m === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var r = dark ? 'dark' : 'light';
+        document.documentElement.dataset.uiMode = m;
+        document.documentElement.dataset.theme = r;
+        document.documentElement.style.colorScheme = r;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/assets/fonts/ui-fonts.css" />
+  <link rel="stylesheet" href="/assets/fonts/studio-fonts.css" />
+  <link rel="stylesheet" href="/assets/fonts/baroque-fonts.css" />
+  <link rel="stylesheet" href="/css/studio.css" />
+  <link rel="stylesheet" href="/css/baroque.css" />
+</head>
+<body>
+  <header id="studioTop">
+    <div class="top-l">
+      <a class="btn-outline btn-sm" id="hubBackBtn" href="/invite/" title="Back to Templates &amp; AI Launcher">Hub</a>
+      <input id="projTitleInp" class="proj-title-inp" value="Wedding Invitation" aria-label="Project title" />
+      <span id="saveStatus" class="save-pill">Saved</span>
+    </div>
+
+    <div class="top-c desktop-only">
+      <div class="seg-dark maker-seg" id="makerSwitch" role="group" aria-label="Studio widget maker">
+        <button type="button" id="makerMinBtn" data-maker="minimalism" class="active">Minimalism</button>
+        <button type="button" id="makerBaroqueBtn" data-maker="baroque">Baroque</button>
+        <button type="button" id="makerLuxBtn" data-maker="luxury">Luxury</button>
+      </div>
+      <div class="cat-sel-wrap is-active" id="studioSelWrap" title="Default">
+        <select id="studioSel" class="design-sel" aria-label="Default (55)"></select>
+      </div>
+      <div class="cat-sel-wrap is-dim" id="luxSelWrap" title="Luxury">
+        <select id="luxSel" class="design-sel" aria-label="Luxury (31)"></select>
+      </div>
+      <div class="seg-dark" role="group" aria-label="Preview viewport">
+        <button type="button" id="vpPhoneBtn" class="active">Phone</button>
+        <button type="button" id="vpDesktopBtn">Desktop</button>
+      </div>
+    </div>
+
+    <div class="top-r">
+      <button type="button" id="aiPromptQuickBtn" class="btn-soft btn-sm desktop-only">AI Prompt</button>
+      <button type="button" id="rsvpInboxBtn" class="btn-outline btn-sm desktop-only">RSVPs</button>
+      <div id="editorThemeSwitcher" class="desktop-only"></div>
+      <button type="button" id="aiSettingsBtn" class="icon-pill-btn desktop-only" title="AI Provider Settings" aria-label="AI Provider Settings"></button>
+      <button type="button" id="resetBtn" class="icon-pill-btn desktop-only" title="Reset project" aria-label="Reset project"></button>
+      <button type="button" id="downloadBtn" class="btn-primary btn-sm">Export / Publish</button>
+    </div>
+  </header>
+
+  <nav class="mobile-bar" id="mobileBar" aria-label="Mobile studio panes">
+    <button type="button" data-mpane="left" id="mTabLeft">Widgets</button>
+    <button type="button" data-mpane="center" id="mTabCenter" class="active">Stage &amp; AI</button>
+    <button type="button" data-mpane="right" id="mTabRight">Inspector</button>
+  </nav>
+
+  <main class="studio-shell" id="studioShell" data-mobile-pane="center">
+    <aside class="pane-left" aria-label="Widgets and 8-step guide">
+      <div class="pane-tabs" role="tablist">
+        <button type="button" class="pane-tab active" data-left-tab="widgets" id="lTabWidgets">Widgets</button>
+        <button type="button" class="pane-tab" data-left-tab="guide" id="lTabGuide">8-Step Guide</button>
+      </div>
+      <div class="pane-scroll" id="leftScroll"></div>
+    </aside>
+
+    <section class="pane-center" aria-label="Interactive invitation canvas">
+      <div class="stage-top-bar">
+        <span id="pvStatus" class="pv-pill"><span class="dot"></span> Live edit</span>
+        <button type="button" id="playToggle" class="btn-white btn-sm">Play preview</button>
+        <div class="mobile-cat-drops" id="mobileCatDrops">
+          <div class="seg-dark maker-seg" id="makerSwitchMobile" role="group" aria-label="Studio widget maker mobile">
+            <button type="button" id="makerMinMobileBtn" data-maker="minimalism" class="active">Minimalism</button>
+            <button type="button" id="makerBaroqueMobileBtn" data-maker="baroque">Baroque</button>
+            <button type="button" id="makerLuxMobileBtn" data-maker="luxury">Luxury</button>
+          </div>
+          <div class="cat-sel-wrap is-active" id="studioSelWrapMobile" title="Default Mobile">
+            <select id="studioSelMobile" class="design-sel" aria-label="Default Mobile"></select>
+          </div>
+          <div class="cat-sel-wrap is-dim" id="luxSelWrapMobile" title="Luxury Mobile">
+            <select id="luxSelMobile" class="design-sel" aria-label="Luxury Mobile"></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="phone-stage">
+        <div class="phone" id="phoneFrame">
+          <div class="island" aria-hidden="true"></div>
+          <div class="screen">
+            <iframe id="pvBufA" class="on" title="Invitation preview buffer A" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+            <iframe id="pvBufB" title="Invitation preview buffer B" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+            <iframe id="pvPlay" title="Guest playback preview" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+          </div>
+        </div>
+      </div>
+
+      <form class="ai-bar" id="aiBarForm">
+        <div class="ai-bar-top">
+          <input id="aiEditInp" type="text" placeholder="Ask AI to refine this section..." />
+          <button type="submit" id="aiEditBtn" class="btn-primary btn-sm">Apply</button>
+        </div>
+        <div class="ai-bar-sub">
+          <span class="ai-target-pill" id="aiTargetPill">Editing: Opening</span>
+          <div class="ai-chips" id="aiQuickChips"></div>
+        </div>
+      </form>
+    </section>
+
+    <aside class="pane-right" aria-label="Widget and design inspector">
+      <div class="pane-tabs three" role="tablist">
+        <button type="button" class="pane-tab active" data-right-tab="widget" id="rTabWidget">Widget</button>
+        <button type="button" class="pane-tab" data-right-tab="style" id="rTabStyle">Design</button>
+        <button type="button" class="pane-tab" data-right-tab="publish" id="rTabPublish">Publish</button>
+      </div>
+      <div class="pane-scroll" id="rightScroll"></div>
+    </aside>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal-card" id="editorModalCard" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-hd">
+        <div>
+          <h3 id="modalTitle">Modal</h3>
+          <p id="modalSub"></p>
+        </div>
+        <button type="button" class="modal-x" id="modalCloseX" aria-label="Close modal">×</button>
+      </div>
+      <div class="modal-bd" id="modalBody"></div>
+      <div class="modal-ft" id="modalFoot"></div>
+    </div>
+  </div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

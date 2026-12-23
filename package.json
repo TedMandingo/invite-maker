@@ -1,12 +1,15 @@
 {
-  "name": "invite-maker",
+  "name": "invite-studio",
   "version": "1.0.0",
-  "description": "Custom Digital Invitation Builder (1:1 Editor & Live Guest Preview)",
+  "description": "3D Digital Invitation Studio & Self-Contained Static Site Generator",
   "main": "server.js",
   "engines": {
-    "node": ">=18"
+    "node": ">=22.0.0"
   },
   "scripts": {
-    "start": "node server.js"
-  }
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "license": "MIT"
 }

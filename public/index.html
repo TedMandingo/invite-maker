@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Invite Studio · AI Scrollytelling 3D Invitation Maker</title>
+  <link rel="icon" href="/assets/icons/favicon.ico" />
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
+  <meta name="ui-typography" content="Plus+Jakarta+Sans, JetBrains+Mono" />
+  <script>
+    (function () {
+      try {
+        var m = localStorage.getItem('invite-studio-ui-mode') || 'system';
+        if (m !== 'light' && m !== 'dark' && m !== 'system') m = 'system';
+        var dark = m === 'dark' || (m === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var r = dark ? 'dark' : 'light';
+        document.documentElement.dataset.uiMode = m;
+        document.documentElement.dataset.theme = r;
+        document.documentElement.style.colorScheme = r;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/assets/fonts/ui-fonts.css" />
+  <link rel="stylesheet" href="/assets/fonts/studio-fonts.css" />
+  <link rel="stylesheet" href="/css/studio.css" />
+</head>
+<body>
+  <header class="hub-nav">
+    <div class="hub-nav-in">
+      <a class="brand" href="/invite/">
+        <span class="orb-badge" id="hubBrandOrb"></span>
+        <span style="min-width:0;">
+          <div class="brand-greet">Invite Studio</div>
+          <div class="brand-italic">Welcome to Scrollytelling Invites.</div>
+        </span>
+      </a>
+      <div style="display:flex;gap:8px;align-items:center;flex-shrink:0;">
+        <div id="hubThemeSwitcher"></div>
+        <button type="button" id="aiSettingsHubBtn" class="icon-pill-btn" title="AI Settings" aria-label="AI Settings"></button>
+        <a class="btn-white" href="/invite/make" id="hubEditorBtn">Open Editor</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="hub-wrap">
+    <!-- Swiss Editorial Radial Dial Hero Card -->
+    <section class="prompt-hero">
+      <div class="halo-rings" aria-hidden="true"></div>
+      <h1>Create Interactive <span class="kw-pill">3D Invitations</span></h1>
+      <p>
+        Describe your celebration in plain words or start from any of our <strong>Studio Library (55)</strong> or <strong>Luxury Templates (31)</strong>. Generate bespoke scenes, live maps, countdowns, swatches, and RSVPs in seconds.
+      </p>
+
+      <div class="prompt-box">
+        <div class="prompt-input-row">
+          <span class="ico-circle" id="promptSearchIco" style="margin-top:2px;"></span>
+          <textarea id="aiPromptInp" placeholder="Describe names, occasion, date, city, venue, 3D opening style, or festivities..."></textarea>
+        </div>
+
+        <div class="chip-row" id="sampleChipRow">
+          <button type="button" class="prompt-chip" data-sample="Create an Emerald Jharokha wedding invitation for Priya &amp; Vikram on March 14, 2027 at Taj Lake Palace in Udaipur with Haldi, Mehendi, Sangeet, Baraat, and live RSVP." data-sample-studio="emerald-jharokha">Udaipur Royal Wedding</button>
+          <button type="button" class="prompt-chip" data-sample="Create a Ruby Velvet Luxury Collection invitation for Aurelia &amp; Sebastian on June 12, 2027 at The Hartwell Ballroom in Chicago with black-tie dress code and heartfelt letter." data-sample-lux="otl:ruby-hour">Ruby Hour Luxury</button>
+          <button type="button" class="prompt-chip" data-sample="Create a playful Love Simulator RPG wedding invitation for Madison &amp; Tyler on August 22, 2027 at Magnolia Hill Estate in Austin with party goals and Sim HUD meters." data-sample-lux="otl:love-simulator">Love Simulator RPG</button>
+          <button type="button" class="prompt-chip" data-sample="Create a Christmas Family Album keepsake greeting card for the Sharma family with winter train memories and parcels under the tree." data-sample-lux="otl:christmas-family-album">Family Christmas Album</button>
+        </div>
+
+        <div class="prompt-bar">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0;">
+            <button type="button" id="toggleBriefBtn" class="btn-outline btn-sm">Guided Brief</button>
+            <div class="cat-sel-wrap" id="promptStudioWrap">
+              <select id="promptStudioSel" class="design-sel" aria-label="Studio Library Category (55)">
+                <option value="">Studio Library (55)…</option>
+              </select>
+            </div>
+            <div class="cat-sel-wrap" id="promptLuxWrap">
+              <select id="promptLuxSel" class="design-sel" aria-label="Luxury Templates Category (31)">
+                <option value="">Luxury Templates (31)…</option>
+              </select>
+            </div>
+          </div>
+          <button type="button" id="generateAiBtn" class="btn-primary" style="min-height:38px;padding:0 18px;">Generate with AI</button>
+        </div>
+
+        <div id="briefDrawer" class="brief-drawer" hidden>
+          <div class="grid2">
+            <div class="field">
+              <label for="bOccasion">Occasion</label>
+              <select id="bOccasion" class="sel">
+                <option value="">Auto-detect</option>
+                <option value="wedding">Wedding</option>
+                <option value="engagement">Engagement</option>
+                <option value="birthday">Birthday</option>
+                <option value="home">Griha Pravesh</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="bDate">Event Date</label>
+              <input id="bDate" type="date" class="inp" />
+            </div>
+            <div class="field">
+              <label for="bName1">Primary / Groom Name</label>
+              <input id="bName1" class="inp" placeholder="e.g. Aarav" />
+            </div>
+            <div class="field">
+              <label for="bName2">Partner / Bride Name</label>
+              <input id="bName2" class="inp" placeholder="e.g. Ananya" />
+            </div>
+            <div class="field">
+              <label for="bVenue">Venue</label>
+              <input id="bVenue" class="inp" placeholder="e.g. The Heritage Palace" />
+            </div>
+            <div class="field">
+              <label for="bCity">City</label>
+              <input id="bCity" class="inp" placeholder="e.g. Jaipur" />
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="genStatus" style="margin-top:8px;font-size:12.5px;color:var(--acc-deep);font-weight:600;"></div>
+    </section>
+
+    <!-- Saved Projects -->
+    <section id="projectsSec" hidden>
+      <div class="hub-tabs">
+        <h2 class="hub-section-title">Saved Projects</h2>
+      </div>
+      <div class="proj-strip" id="projectsList"></div>
+    </section>
+
+    <!-- Template Gallery -->
+    <section id="collection">
+      <div class="hub-tabs">
+        <div>
+          <h2 class="hub-section-title">Invitation Templates</h2>
+          <p id="gallerySubTxt" style="margin:3px 0 0;font-size:12.5px;color:var(--muted);">Browse all 55 Studio Library templates (50 Invite-Maker + 5 Originals) or switch to 31 Luxury Templates.</p>
+        </div>
+        <div class="cat-filters" id="catFilters" role="tablist" aria-label="Filter designs">
+          <button type="button" class="cat-pill active" data-filter="all">Studio Library (55)</button>
+          <button type="button" class="cat-pill lux-cat-pill" data-filter="luxury">Luxury Templates (31)</button>
+          <button type="button" class="cat-pill" data-filter="hindu">Hindu</button>
+          <button type="button" class="cat-pill" data-filter="christian">Christian</button>
+          <button type="button" class="cat-pill" data-filter="muslim">Muslim</button>
+          <button type="button" class="cat-pill" data-filter="editorial">Editorial 3D</button>
+          <button type="button" class="cat-pill" data-filter="minimal">Minimal</button>
+        </div>
+      </div>
+
+      <!-- Luxury 3-Axis Filter Bar (visible when Luxury Templates tab active) -->
+      <div id="luxFilterPanel" class="lux-filter-panel" hidden>
+        <div class="lux-filter-top">
+          <div class="lux-search-wrap">
+            <span id="luxSearchIcon"></span>
+            <input id="luxSearchInp" type="search" class="inp" placeholder="Search 31 Luxury designs by name, mood, or city..." aria-label="Search Luxury templates" />
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="luxCountLabel" style="font-size:12px;font-weight:700;color:var(--muted);">Showing 31 of 31</span>
+            <div class="seg" id="luxLangSwitch" role="group" aria-label="Catalog language">
+              <button type="button" class="seg-btn active" data-lang="en">EN</button>
+              <button type="button" class="seg-btn" data-lang="ru">RU</button>
+            </div>
+          </div>
+        </div>
+        <div class="lux-filter-row" id="luxEventRow">
+          <span class="lux-filter-lbl">Event</span>
+          <button type="button" class="cat-pill active" data-le="all">All (31)</button>
+          <button type="button" class="cat-pill" data-le="wedding">Weddings (21)</button>
+          <button type="button" class="cat-pill" data-le="birthday">Birthdays (5)</button>
+          <button type="button" class="cat-pill" data-le="card">Greeting Cards (5)</button>
+        </div>
+        <div class="lux-filter-row" id="luxTradRow">
+          <span class="lux-filter-lbl">Tradition</span>
+          <button type="button" class="cat-pill active" data-lt="all">All</button>
+          <button type="button" class="cat-pill" data-lt="western">Western</button>
+          <button type="button" class="cat-pill" data-lt="arab">Arab</button>
+          <button type="button" class="cat-pill" data-lt="indian">Indian</button>
+          <button type="button" class="cat-pill" data-lt="multicultural">Multicultural</button>
+        </div>
+        <div class="lux-filter-row" id="luxStyleRow">
+          <span class="lux-filter-lbl">Style</span>
+          <button type="button" class="cat-pill active" data-ls="all">All</button>
+          <button type="button" class="cat-pill" data-ls="classic">Classic</button>
+          <button type="button" class="cat-pill" data-ls="glitter">Glitter</button>
+          <button type="button" class="cat-pill" data-ls="floral">Floral</button>
+          <button type="button" class="cat-pill" data-ls="playful">Playful</button>
+          <button type="button" class="cat-pill" data-ls="festive">Festive</button>
+          <button type="button" class="cat-pill" data-ls="arabic">Arabic</button>
+          <button type="button" class="cat-pill" data-ls="royal">Royal</button>
+        </div>
+      </div>
+
+      <div class="cat-grid" id="catGrid"></div>
+    </section>
+
+    <!-- Free DIY Method + 1-Minute Hosting Guide -->
+    <section class="hub-info-grid" aria-label="DIY workflow & deployment guide">
+      <article class="info-panel">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <span class="lux-pill popular" style="position:static;">FREE DIY METHOD</span>
+          <span style="font-size:11.5px;color:var(--muted);">Claude + AI Storyboard Workflow</span>
+        </div>
+        <h3>Build Your Own From Scratch</h3>
+        <p style="margin:0;font-size:13px;color:var(--muted);line-height:1.55;">
+          Prefer crafting every frame manually? Copy our structured 8-step editorial prompt for Claude or Gemini (Brief → Script → 9:16 Storyboard → Video Motion → HTML Invitation).
+        </p>
+        <pre id="diyPromptBlock" style="margin:4px 0;padding:10px 12px;border-radius:12px;background:var(--panel-muted);font-family:var(--font-mono);font-size:11px;line-height:1.45;white-space:pre-wrap;word-break:break-word;max-width:100%;color:var(--ink2);">Act as an editorial 3D digital invitation architect. Design a mobile-first vertical 9:16 invitation following the 8-step ON THE LIST pipeline: 1) Brief & palette, 2) 5-scene reveal script leaving clean backdrop on final frame, 3) Interactive envelope / seal / card gate, 4) Date countdown + .ics download, 5) Programme, venue mappin & dress swatches, 6) Embedded RSVP & WhatsApp OG preview.</pre>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;">
+          <button type="button" id="copyDiyPromptBtn" class="btn-soft btn-sm">Copy Starter Prompt</button>
+          <a href="/invite/make?t=otl:ruby-hour" class="btn-outline btn-sm">Try Luxury Editor</a>
+        </div>
+      </article>
+
+      <article class="info-panel">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <span class="lux-pill" style="position:static;">HOST ANYWHERE · 1 MINUTE</span>
+          <span style="font-size:11.5px;color:var(--muted);">Zero coding required</span>
+        </div>
+        <h3>How Your Invitation Goes Live</h3>
+        <img class="info-thumb" src="/assets/images/vercel-live-tutorial-thumb.jpg" alt="1-minute guide showing how to upload your invitation ZIP folder and receive a live shareable link" loading="lazy" />
+        <p style="margin:0;font-size:13px;color:var(--muted);line-height:1.5;">
+          Customize any Studio or Luxury template here, download the self-contained ZIP (or publish directly on Invite Studio), and share one WhatsApp-ready link with unlimited guests.
+        </p>
+      </article>
+    </section>
+
+    <!-- FAQ Accordion -->
+    <section style="margin-top:30px;">
+      <h2 class="hub-section-title">Frequently Asked Questions</h2>
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>What is included across Studio Library (55) and Luxury Templates (31)?</summary>
+          <div class="faq-item-bd">You get all 50 animated Studio Templates (Hindu, Christian, Muslim, and Universal) plus 5 Editorial 3D originals in Studio Library, alongside all 31 Luxury Collection invitations &amp; greeting cards—all with localized fonts, media, soundtracks, ZIP downloads, and live <code>/p/&lt;slug&gt;</code> links.</div>
+        </details>
+        <details class="faq-item">
+          <summary>How many guests can open my invitation?</summary>
+          <div class="faq-item-bd">Unlimited guests. Whether you send your invitation to 50 or 1,500 guests across India, the UAE, Europe, or North America, you get one shareable link and ZIP bundle with no per-guest fees.</div>
+        </details>
+        <details class="faq-item">
+          <summary>Can I change every photo, music track, colour swatch &amp; scene text?</summary>
+          <div class="faq-item-bd">Yes. Every template includes live scene/widget editing with instant canvas updates, custom portrait &amp; venue uploads, colour swatches, FAQ/programme accordions, and 30 ready soundtracks + custom MP3 upload.</div>
+        </details>
+        <details class="faq-item">
+          <summary>How does WhatsApp / social link preview work?</summary>
+          <div class="faq-item-bd">On unlock, Invite Studio renders a crisp 1200×630 OpenGraph JPEG thumbnail from your cover photo or poster and injects it into your published <code>/p/&lt;slug&gt;</code> page and static ZIP <code>index.html</code>.</div>
+        </details>
+        <details class="faq-item">
+          <summary>Which promo codes can I use during sandbox checkout?</summary>
+          <div class="faq-item-bd">Promo codes <code>FREE</code>, <code>TEST</code>, <code>FREE100</code>, and <code>STUDIO299</code> unlock for ₹0 immediately, while <code>LAUNCH50</code> (50% off), <code>LAUNCH100</code> (₹199), and <code>SAVE100</code> (₹199) apply launch pricing.</div>
+        </details>
+        <details class="faq-item">
+          <summary>Are the 3D animations and media localized for offline / private hosting?</summary>
+          <div class="faq-item-bd">Yes. All Studio cover posters, Studio 3D videos, Luxury bundles, webfonts, 30 audio tracks, and sample photos are stored locally inside Invite Studio with zero broken external media dependencies.</div>
+        </details>
+      </div>
+    </section>
+
+    <footer class="hub-footer">
+      <div><strong>Invite Studio</strong> · Interactive 3D Invitations &amp; Luxury Collection</div>
+      <div class="hub-footer-links">
+        <button type="button" id="hubTermsBtn">Terms of Use</button>
+        <button type="button" id="hubRefundBtn">Refund Policy</button>
+        <a href="https://wa.me/254725205996" target="_blank" rel="noopener">WhatsApp Support</a>
+      </div>
+    </footer>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal-card" id="hubModalCard" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-hd">
+        <div><h3 id="modalTitle"></h3><p id="modalSub"></p></div>
+        <button type="button" class="modal-x" id="modalCloseX" aria-label="Close">×</button>
+      </div>
+      <div class="modal-bd" id="modalBody"></div>
+      <div class="modal-ft" id="modalFoot"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { THEMES, OTL_THEMES, getTheme } from '/js/themes.js';
+    import { createDefaultState, computeIdentityParts } from '/js/state.js';
+    import { createBaroqueState, computeBaroqueIdentity } from '/js/baroqueState.js';
+    import { createInitialLuxuryState, mergeAiPatchIntoLuxury, getLuxuryCategory } from '/js/luxuryMaker.js';
+    import { loadAiSettings, saveAiSettings, setActiveProjectId } from '/js/storage.js';
+    import { icon } from '/js/icons.js';
+    import { initUiMode, renderUiModeSwitcher } from '/js/themeMode.js';
+
+    initUiMode();
+    renderUiModeSwitcher(document.getElementById('hubThemeSwitcher'));
+
+    document.getElementById('hubBrandOrb').innerHTML = icon('sparkles', 16);
+    document.getElementById('aiSettingsHubBtn').innerHTML = icon('sliders', 16);
+    document.getElementById('promptSearchIco').innerHTML = icon('search', 16);
+    document.getElementById('luxSearchIcon').innerHTML = icon('search', 14);
+    document.getElementById('toggleBriefBtn').innerHTML = `${icon('sliders', 13)} Guided Brief`;
+    document.getElementById('generateAiBtn').innerHTML = `${icon('sparkles', 14)}<span>Generate with AI</span><span class="btn-circle-ico">${icon('arrowUpRight', 12)}</span>`;
+    document.getElementById('hubEditorBtn').innerHTML = `<span>Open Editor</span>${icon('arrowUpRight', 13)}`;
+    document.getElementById('modalCloseX').innerHTML = icon('x', 14);
+
+    const allPill = document.querySelector('[data-filter="all"]');
+    if (allPill) allPill.textContent = `Studio Library (${THEMES.length})`;
+    const luxPill = document.querySelector('[data-filter="luxury"]');
+    if (luxPill) luxPill.innerHTML = `${icon('crown', 13)} <span>Luxury Templates (${OTL_THEMES.length})</span>`;
+
+    document.querySelectorAll('#sampleChipRow .prompt-chip').forEach((c) => {
+      c.innerHTML = `${icon('sparkles', 12)} ${c.textContent}`;
+    });
+
+    const POPULAR_LUX = new Set(['ruby-hour', 'love-simulator', 'behind-the-curtain', 'lotus-palace', 'christmas-family-album']);
+    const RU_LABELS = { wedding: 'Свадьба', birthday: 'День рождения', card: 'Открытка', popular: 'ПОПУЛЯРНОЕ', choose: 'Выбрать дизайн', demo: 'Демо' };
+    const EN_LABELS = { wedding: 'Wedding', birthday: 'Birthday', card: 'Greeting Card', popular: 'MOST POPULAR', choose: 'Choose this design', demo: 'Live Demo' };
+
+    const grid = document.getElementById('catGrid');
+    const filters = document.getElementById('catFilters');
+    const luxPanel = document.getElementById('luxFilterPanel');
+    const luxSearchInp = document.getElementById('luxSearchInp');
+    const luxCountLabel = document.getElementById('luxCountLabel');
+    const promptStudioSel = document.getElementById('promptStudioSel');
+    const promptLuxSel = document.getElementById('promptLuxSel');
+    const promptStudioWrap = document.getElementById('promptStudioWrap');
+    const promptLuxWrap = document.getElementById('promptLuxWrap');
+    const promptInp = document.getElementById('aiPromptInp');
+    const briefDrawer = document.getElementById('briefDrawer');
+    const toggleBriefBtn = document.getElementById('toggleBriefBtn');
+    const generateBtn = document.getElementById('generateAiBtn');
+    const genStatus = document.getElementById('genStatus');
+    const projectsSec = document.getElementById('projectsSec');
+    const projectsList = document.getElementById('projectsList');
+    const mb = document.getElementById('modalBackdrop');
+    const modalCard = document.getElementById('hubModalCard');
+
+    // Populate the TWO separate category dropdowns in Hub prompt bar
+    const studioGroups = [
+      { label: 'Baroque · Hindu Studio', items: THEMES.filter((t) => t.fromInviteMaker && t.faith === 'hindu') },
+      { label: 'Baroque · Christian Studio', items: THEMES.filter((t) => t.fromInviteMaker && t.faith === 'christian') },
+      { label: 'Baroque · Muslim Studio', items: THEMES.filter((t) => t.fromInviteMaker && t.faith === 'muslim') },
+      { label: 'Baroque · Neutral Studio', items: THEMES.filter((t) => t.fromInviteMaker && (t.faith === 'minimal' || t.faith === 'any')) },
+      { label: 'Minimalism · Editorial 3D', items: THEMES.filter((t) => !t.fromInviteMaker) },
+    ];
+    promptStudioSel.innerHTML = `<option value="">Studio Library (${THEMES.length})…</option>` +
+      studioGroups.filter((g) => g.items.length).map((g) =>
+        `<optgroup label="${g.label} (${g.items.length})">${g.items.map((t) => `<option value="${t.slug}">${t.name}</option>`).join('')}</optgroup>`
+      ).join('');
+
+    promptLuxSel.innerHTML = `<option value="">Luxury Templates (${OTL_THEMES.length})…</option>` +
+      ['wedding', 'birthday', 'card'].map((cat) => {
+        const items = OTL_THEMES.filter((t) => (t.event || 'wedding') === cat);
+        const lbl = cat === 'wedding' ? 'Weddings' : (cat === 'birthday' ? 'Birthdays' : 'Greeting Cards');
+        return `<optgroup label="${lbl} (${items.length})">${items.map((t) => `<option value="${t.slug}">${t.name}</option>`).join('')}</optgroup>`;
+      }).join('');
+
+    function syncHubPromptDropdowns() {
+      const hasS = Boolean(promptStudioSel.value);
+      const hasL = Boolean(promptLuxSel.value);
+      promptStudioWrap.classList.toggle('is-active', hasS);
+      promptStudioWrap.classList.toggle('is-dim', hasL);
+      promptLuxWrap.classList.toggle('is-active', hasL);
+      promptLuxWrap.classList.toggle('is-dim', hasS);
+    }
+    promptStudioSel.addEventListener('change', () => {
+      if (promptStudioSel.value) promptLuxSel.value = '';
+      syncHubPromptDropdowns();
+    });
+    promptLuxSel.addEventListener('change', () => {
+      if (promptLuxSel.value) promptStudioSel.value = '';
+      syncHubPromptDropdowns();
+    });
+
+    let activeCat = new URLSearchParams(window.location.search).get('category') === 'luxury' ? 'luxury' : 'all';
+    const luxFilter = { event: 'all', trad: 'all', style: 'all', search: '', lang: 'en' };
+    let videoObserver = null;
+    let invJsLoaded = false;
+
+    function esc(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function teardownObserver() {
+      if (videoObserver) { videoObserver.disconnect(); videoObserver = null; }
+    }
+
+    function attachLazyVideoObserver() {
+      if (!('IntersectionObserver' in window)) return;
+      videoObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          const vid = entry.target;
+          if (entry.isIntersecting) {
+            if (!vid.src && vid.dataset.src) {
+              vid.src = vid.dataset.src;
+              vid.addEventListener('canplay', () => vid.classList.add('is-ready'), { once: true });
+            }
+            vid.play().catch(() => {});
+          } else if (vid.src) {
+            vid.pause();
+          }
+        });
+      }, { rootMargin: '140px' });
+      grid.querySelectorAll('.lux-media video').forEach((v) => videoObserver.observe(v));
+    }
+
+    function loadScriptOnce(src) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = () => resolve();
+        s.onerror = () => reject(new Error(`Failed to load ${src}`));
+        document.head.appendChild(s);
+      });
+    }
+
+    async function compileStudio50DemoHtml(slug) {
+      window.TPLS = window.TPLS || {};
+      if (!invJsLoaded && !window.INVJS) {
+        await loadScriptOnce('/assets/studio/lib/invsrc.js');
+        invJsLoaded = true;
+      }
+      if (!window.TPLS[slug]) {
+        await loadScriptOnce(`/assets/studio/t/${encodeURIComponent(slug)}.js`);
+      }
+      let raw = window.TPLS[slug] || '';
+      const invCfg = {
+        _edit: false,
+        title: `Aarav & Ananya · ${slug}`,
+        openTitle: 'Shubh Vivaah',
+        openSub: 'You are invited',
+        name1: 'Aarav',
+        name2: 'Ananya',
+        lab1: 'Son of ',
+        par1: 'Mr. & Mrs. Sharma',
+        lab2: 'Daughter of ',
+        par2: 'Mr. & Mrs. Verma',
+        together: 'Together with their families',
+        invite: 'request the pleasure of your company at their wedding',
+        dc: { wd: 'SATURDAY', dd: '14', mo: 'March', yr: '2027', mu: 'auspicious evening · 7:00 pm' },
+        venue: { name: 'Taj Lake Palace', addr: 'Pichola, Udaipur', city: 'Udaipur', map: '', dir: '' },
+        photos: [1, 2, 3, 5].map((n) => ({ src: `/assets/images/photos/p${n}.jpg`, cap: '', pos: '50% 50%', zoom: 1 })),
+        song: '/assets/audio/song.mp3',
+        songA: 0,
+        songB: 0,
+      };
+      const invScript = `<script>window.INV=${JSON.stringify(invCfg).replace(/</g, '\\u003c')};<\/script><script>${(window.INVJS || '').replace(/<\/script/gi, '<\\/script>')}<\/script>`;
+      raw = raw.replace('<!--BASE-->', () => '<base href="/assets/images/" />')
+               .replace('<!--INV-->', () => invScript)
+               .replace(/(src=["'])photos\//g, '$1/assets/images/photos/')
+               .replace(/(src=["'])song\.mp3(["'])/g, '$1/assets/audio/song.mp3$2');
+      return raw;
+    }
+
+    async function openStudioPreviewModal(t) {
+      const cover = t.coverUrl ? `/${t.coverUrl}` : '';
+      const video = t.videoUrl ? `/${t.videoUrl}` : '';
+      modalCard.style.maxWidth = '740px';
+      document.getElementById('modalTitle').textContent = t.name;
+      document.getElementById('modalSub').textContent = `Studio Library · ${t.faith} · ${t.stageLabel}`;
+      document.getElementById('modalBody').innerHTML = `
+        <div class="lux-preview-modal-stage">
+          <div>
+            ${video ? `
+              <div class="seg" id="pvStTabBar" style="margin-bottom:10px;">
+                <button type="button" class="seg-btn active" data-st-tab="site">${icon('phone', 12)} Live 3D Template</button>
+                <button type="button" class="seg-btn" data-st-tab="video">${icon('video', 12)} 3D Opening Video</button>
+              </div>
+            ` : ''}
+            <div class="lux-preview-frame-wrap" id="stPvStage">
+              <div style="color:#fff;display:grid;place-items:center;height:100%;font-size:13px;">Loading 3D template...</div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="insp-card" style="padding:12px;">
+              <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);">Studio Design Details</div>
+              <div style="font-size:13px;font-weight:700;margin-top:4px;">${esc(t.name)}</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:4px;">Tradition: ${esc(t.faith)}</div>
+              <div style="font-size:12px;color:var(--muted);">Entrance: ${esc(t.stageLabel)}</div>
+            </div>
+            <button type="button" class="btn-primary" id="useStFromPv" style="justify-content:center;">Use Template in Editor ${icon('arrowUpRight', 13)}</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('modalFoot').innerHTML = `<button type="button" class="btn-outline" id="closeStPvBtn">Close</button>`;
+      document.getElementById('closeStPvBtn').onclick = () => { mb.hidden = true; modalCard.style.maxWidth = ''; };
+      document.getElementById('useStFromPv').onclick = () => { mb.hidden = true; createAndOpenProject(t.slug); };
+      mb.hidden = false;
+
+      let demoHtml = '';
+      try { demoHtml = await compileStudio50DemoHtml(t.slug); } catch {}
+      const stage = document.getElementById('stPvStage');
+      if (stage) {
+        if (demoHtml) {
+          const ifr = document.createElement('iframe');
+          ifr.title = `${t.name} interactive preview`;
+          ifr.srcdoc = demoHtml;
+          stage.innerHTML = '';
+          stage.appendChild(ifr);
+        } else if (video) {
+          stage.innerHTML = `<video src="${esc(video)}" poster="${esc(cover)}" controls autoplay muted loop playsinline></video>`;
+        }
+      }
+
+      document.querySelectorAll('[data-st-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-st-tab]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          const stEl = document.getElementById('stPvStage');
+          if (!stEl) return;
+          if (btn.dataset.stTab === 'video' && video) {
+            stEl.innerHTML = `<video src="${esc(video)}" poster="${esc(cover)}" controls autoplay muted loop playsinline></video>`;
+          } else if (demoHtml) {
+            const ifr = document.createElement('iframe');
+            ifr.title = `${t.name} interactive preview`;
+            ifr.srcdoc = demoHtml;
+            stEl.innerHTML = '';
+            stEl.appendChild(ifr);
+          }
+        });
+      });
+    }
+
+    function renderStudioGrid(filter) {
+      teardownObserver();
+      luxPanel.hidden = true;
+      const items = filter === 'all'
+        ? THEMES
+        : THEMES.filter((t) => t.faith === filter || (filter === 'minimal' && t.studioFaith === 'any'));
+      grid.className = 'cat-grid lux-grid';
+
+      grid.innerHTML = items.map((t, idx) => {
+        if (t.fromInviteMaker && t.coverUrl) {
+          const cover = `/${t.coverUrl}`;
+          const video = t.videoUrl ? `/${t.videoUrl}` : '';
+          return `
+            <article class="theme-card lux-card" data-studio-slug="${esc(t.slug)}">
+              <div class="lux-media ${video ? 'has-video' : ''}">
+                <img src="${esc(cover)}" alt="${esc(t.name)} Studio 3D preview" loading="lazy" />
+                ${video ? `<video data-src="${esc(video)}" poster="${esc(cover)}" muted loop playsinline preload="none"></video>` : ''}
+                <div class="lux-top-badges">
+                  <span class="lux-pill">${String(idx + 1).padStart(2, '0')} · ${esc(t.faith)}</span>
+                  <span class="lux-pill">3D Entrance</span>
+                </div>
+                <button type="button" class="lux-preview-fab" data-studio-preview="${esc(t.slug)}" title="Preview ${esc(t.name)}" aria-label="Preview ${esc(t.name)}">${icon('arrowUpRight', 14)}</button>
+              </div>
+              <div class="theme-card-bd">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <strong style="font-size:14px;">${esc(t.name)}</strong>
+                  <span style="font-size:10.5px;text-transform:uppercase;color:var(--muted);font-weight:700;">${esc(t.faith)}</span>
+                </div>
+                <div style="font-size:12px;color:var(--muted);">${esc(t.stageLabel)}</div>
+                <div class="lux-card-acts">
+                  <button type="button" class="btn-primary btn-sm" style="justify-content:center;" data-use-theme="${esc(t.slug)}">Use Template</button>
+                  <button type="button" class="btn-outline btn-sm" data-studio-preview="${esc(t.slug)}">Demo</button>
+                </div>
+              </div>
+            </article>
+          `;
+        }
+        return `
+          <article class="theme-card">
+            <div class="theme-swatch" style="background:linear-gradient(145deg, ${t.bg}, ${t.accent2});color:${t.inkOnDark};min-height:220px;">
+              <span class="theme-badge">${t.isNew ? 'Original · ' : ''}${esc(t.stageLabel)}</span>
+              <div>
+                <div style="font:400 24px/1.1 ${t.fontDisplay};color:${t.gold};">Aarav &amp; Ananya</div>
+                <div style="font-size:11.5px;opacity:.85;margin-top:4px;">${esc(t.name)}</div>
+              </div>
+            </div>
+            <div class="theme-card-bd">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:13.5px;">${esc(t.name)}</strong>
+                <span style="font-size:10.5px;text-transform:uppercase;color:var(--muted);font-weight:700;">${esc(t.faith)}</span>
+              </div>
+              <div style="font-size:12px;color:var(--muted);">3D Entrance: ${esc(t.stageLabel)}</div>
+              <button type="button" class="btn-white" style="margin-top:auto;width:100%;" data-use-theme="${esc(t.slug)}">Use Template</button>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-use-theme]').forEach((btn) => {
+        btn.onclick = () => createAndOpenProject(btn.dataset.useTheme);
+      });
+      grid.querySelectorAll('[data-studio-preview]').forEach((btn) => {
+        btn.onclick = () => {
+          const item = THEMES.find((x) => x.slug === btn.dataset.studioPreview);
+          if (item) openStudioPreviewModal(item);
+        };
+      });
+      attachLazyVideoObserver();
+    }
+
+    function renderLuxuryGrid() {
+      teardownObserver();
+      grid.className = 'cat-grid lux-grid';
+      luxPanel.hidden = false;
+
+      const q = luxFilter.search.trim().toLowerCase();
+      const items = OTL_THEMES.filter((t) => {
+        if (luxFilter.event !== 'all' && t.event !== luxFilter.event) return false;
+        if (luxFilter.trad !== 'all' && !(t.traditions || []).includes(luxFilter.trad)) return false;
+        if (luxFilter.style !== 'all' && !(t.styles || []).includes(luxFilter.style)) return false;
+        if (q) {
+          const hay = `${t.name} ${t.id} ${t.mood?.en || ''} ${t.mood?.ru || ''} ${(t.styles || []).join(' ')} ${(t.traditions || []).join(' ')}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const L = luxFilter.lang === 'ru' ? RU_LABELS : EN_LABELS;
+      luxCountLabel.textContent = `Showing ${items.length} of ${OTL_THEMES.length}`;
+
+      if (!items.length) {
+        grid.innerHTML = `<div class="insp-card" style="grid-column:1 / -1;text-align:center;padding:28px;"><strong>No Luxury templates match that combination.</strong><div style="margin-top:8px;"><button type="button" class="btn-soft btn-sm" id="resetLuxFiltersBtn">Reset Filters</button></div></div>`;
+        document.getElementById('resetLuxFiltersBtn')?.addEventListener('click', () => {
+          luxFilter.event = 'all'; luxFilter.trad = 'all'; luxFilter.style = 'all'; luxFilter.search = '';
+          luxSearchInp.value = '';
+          luxPanel.querySelectorAll('.cat-pill').forEach((p) => p.classList.remove('active'));
+          luxPanel.querySelectorAll('[data-le="all"],[data-lt="all"],[data-ls="all"]').forEach((p) => p.classList.add('active'));
+          renderLuxuryGrid();
+        });
+        return;
+      }
+
+      grid.innerHTML = items.map((t) => {
+        const isPop = POPULAR_LUX.has(t.id);
+        const cat = getLuxuryCategory(t);
+        const catLabel = L[cat] || t.event;
+        const moodText = t.mood?.[luxFilter.lang] || t.mood?.en || '';
+        const cover = t.coverLocal.startsWith('/') ? t.coverLocal : `/${t.coverLocal}`;
+        const video = t.videoLocal ? (t.videoLocal.startsWith('/') ? t.videoLocal : `/${t.videoLocal}`) : '';
+        return `
+          <article class="theme-card lux-card" data-lux-id="${esc(t.id)}">
+            <div class="lux-media ${video ? 'has-video' : ''}">
+              <img src="${esc(cover)}" alt="${esc(t.name)} invitation preview poster" loading="lazy" />
+              ${video ? `<video data-src="${esc(video)}" poster="${esc(cover)}" muted loop playsinline preload="none"></video>` : ''}
+              <div class="lux-top-badges">
+                ${isPop ? `<span class="lux-pill popular">${L.popular}</span>` : ''}
+                ${t.id === 'arabian-veil' ? '<span class="lux-pill">RTL · AR</span>' : ''}
+                <span class="lux-pill">${video ? '3D Opening' : 'Interactive'}</span>
+              </div>
+              <button type="button" class="lux-preview-fab" data-lux-preview="${esc(t.id)}" title="Preview ${esc(t.name)}" aria-label="Preview ${esc(t.name)}">${icon('arrowUpRight', 14)}</button>
+            </div>
+            <div class="theme-card-bd">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <strong style="font-size:14px;">${esc(t.name)}</strong>
+                <span style="font-size:10.5px;text-transform:uppercase;color:var(--muted);font-weight:700;">${esc(catLabel)}</span>
+              </div>
+              <div style="font-size:12px;color:var(--muted);line-height:1.4;">${esc(moodText)}</div>
+              <div class="lux-card-acts">
+                <a class="btn-primary btn-sm" style="text-decoration:none;justify-content:center;" href="/invite/make?t=${encodeURIComponent(t.slug)}">${L.choose}</a>
+                <a class="btn-outline btn-sm" style="text-decoration:none;" href="/assets/luxury/sites/${encodeURIComponent(t.id)}/" target="_blank" rel="noopener">${L.demo}</a>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-lux-preview]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = OTL_THEMES.find((x) => x.id === btn.dataset.luxPreview);
+          if (item) openLuxuryPreviewModal(item);
+        });
+      });
+
+      attachLazyVideoObserver();
+    }
+
+    function openLuxuryPreviewModal(t) {
+      const cover = t.coverLocal.startsWith('/') ? t.coverLocal : `/${t.coverLocal}`;
+      const video = t.videoLocal ? (t.videoLocal.startsWith('/') ? t.videoLocal : `/${t.videoLocal}`) : '';
+      const siteUrl = `/assets/luxury/sites/${encodeURIComponent(t.id)}/`;
+      modalCard.style.maxWidth = '740px';
+      document.getElementById('modalTitle').textContent = t.name;
+      document.getElementById('modalSub').textContent = t.mood?.[luxFilter.lang] || t.mood?.en || '';
+
+      document.getElementById('modalBody').innerHTML = `
+        <div class="lux-preview-modal-stage">
+          <div>
+            ${video ? `
+              <div class="seg" id="pvTabBar" style="margin-bottom:10px;">
+                <button type="button" class="seg-btn active" data-pv-tab="site">${icon('phone', 12)} Interactive Site</button>
+                <button type="button" class="seg-btn" data-pv-tab="video">${icon('video', 12)} 3D Opening Video</button>
+              </div>
+            ` : ''}
+            <div class="lux-preview-frame-wrap" id="luxPvStage">
+              <iframe src="${esc(siteUrl)}" title="${esc(t.name)} interactive preview"></iframe>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="insp-card" style="padding:12px;">
+              <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);">Template Details</div>
+              <div style="font-size:13px;font-weight:700;margin-top:4px;">${esc(t.name)}</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:4px;">Event: ${esc(t.event)}</div>
+              <div style="font-size:12px;color:var(--muted);">Traditions: ${(t.traditions || []).join(', ')}</div>
+              <div style="font-size:12px;color:var(--muted);">Styles: ${(t.styles || []).join(', ')}</div>
+            </div>
+            <a class="btn-primary" style="text-decoration:none;justify-content:center;" href="/invite/make?t=${encodeURIComponent(t.slug)}">Customize in Editor ${icon('arrowUpRight', 13)}</a>
+            <a class="btn-outline" style="text-decoration:none;justify-content:center;" href="${esc(siteUrl)}" target="_blank" rel="noopener">Open Fullscreen Demo</a>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('modalFoot').innerHTML = `<button type="button" class="btn-outline" id="closeLuxPvBtn">Close</button>`;
+      document.getElementById('closeLuxPvBtn').onclick = () => { mb.hidden = true; modalCard.style.maxWidth = ''; };
+
+      document.querySelectorAll('[data-pv-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-pv-tab]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          const stage = document.getElementById('luxPvStage');
+          if (btn.dataset.pvTab === 'video' && video) {
+            stage.innerHTML = `<video src="${esc(video)}" poster="${esc(cover)}" controls autoplay muted loop playsinline></video>`;
+          } else {
+            stage.innerHTML = `<iframe src="${esc(siteUrl)}" title="${esc(t.name)} interactive preview"></iframe>`;
+          }
+        });
+      });
+
+      mb.hidden = false;
+    }
+
+    function renderGallery() {
+      filters.querySelectorAll('.cat-pill').forEach((b) => b.classList.toggle('active', b.dataset.filter === activeCat));
+      if (activeCat === 'luxury') renderLuxuryGrid();
+      else renderStudioGrid(activeCat);
+    }
+
+    async function createAndOpenProject(themeSlug, customPatch = null) {
+      const slug = themeSlug || 'kumkum-red';
+      if (slug.startsWith('otl:') || customPatch?.mode === 'luxury') {
+        const lux = createInitialLuxuryState(slug.startsWith('otl:') ? slug : (customPatch?.theme || 'otl:ruby-hour'));
+        if (customPatch) mergeAiPatchIntoLuxury(lux, customPatch);
+        const title = lux.category === 'card'
+          ? (lux.cardExtras.headline || lux.hero.primaryName || 'Greeting Card')
+          : (lux.hero.secondaryName ? `${lux.hero.primaryName} & ${lux.hero.secondaryName}` : lux.hero.primaryName || 'Luxury Invitation');
+        const res = await fetch('/api/projects', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title,
+            theme: lux.themeSlug,
+            event_type: lux.category,
+            prompt_text: customPatch?.promptText || '',
+            state: lux,
+          }),
+        });
+        const data = await res.json();
+        setActiveProjectId(data.id);
+        window.location.href = `/invite/make?project=${encodeURIComponent(data.id)}`;
+        return;
+      }
+
+      const themeObj = getTheme(slug);
+      if (themeObj && themeObj.fromInviteMaker && customPatch?.mode !== 'minimalism') {
+        const occ = customPatch?.type === 'home' ? 'griha' : (customPatch?.type || 'wedding');
+        const bqState = createBaroqueState(slug, occ);
+        if (customPatch) {
+          if (customPatch.groom) bqState.groomName = customPatch.groom;
+          if (customPatch.bride) bqState.brideName = customPatch.bride;
+          if (customPatch.child) bqState.childName = customPatch.child;
+          if (customPatch.family) bqState.familyName = customPatch.family;
+          if (customPatch.date) bqState.mainDate = customPatch.date;
+          if (customPatch.time) bqState.mainTime = customPatch.time;
+          if (customPatch.venue?.name) bqState.venueName = customPatch.venue.name;
+          if (customPatch.venue?.addr) bqState.venueAddress = customPatch.venue.addr;
+          if (customPatch.venue?.city) bqState.cityWord = String(customPatch.venue.city).toUpperCase();
+          if (customPatch.letterBody) bqState.welcomeMsg = customPatch.letterBody.slice(0, 160);
+          if (customPatch.letterSignoff) bqState.signOff = customPatch.letterSignoff;
+          if (Array.isArray(customPatch.events) && customPatch.events.length) {
+            bqState.functions = customPatch.events.map((ev) => ({
+              id: ev.key || ev.id || 'haldi',
+              emo: ev.emo || '✨',
+              name: ev.name || 'Ceremony',
+              date: ev.date || bqState.mainDate,
+              time: ev.time || '',
+              venue: ev.venue || bqState.venueName,
+              dressCode: ev.dress ? { label: ev.dress, color: ev.c1 || '#b8893d' } : null,
+            }));
+          }
+        }
+        const bqId = computeBaroqueIdentity(bqState, true);
+        const res = await fetch('/api/projects', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: bqId.title,
+            theme: bqState.themeSlug,
+            event_type: bqState.eventType,
+            prompt_text: customPatch?.promptText || '',
+            state: bqState,
+          }),
+        });
+        const data = await res.json();
+        setActiveProjectId(data.id);
+        window.location.href = `/invite/make?project=${encodeURIComponent(data.id)}`;
+        return;
+      }
+
+      const base = createDefaultState(slug, customPatch?.type || 'wedding');
+      if (customPatch) {
+        Object.assign(base, customPatch);
+        if (customPatch.venue) base.venue = { ...base.venue, ...customPatch.venue };
+      }
+      const idParts = computeIdentityParts(base, true);
+      const res = await fetch('/api/projects', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: idParts.title,
+          theme: base.theme,
+          event_type: base.type,
+          prompt_text: base.promptText || '',
+          state: base,
+        }),
+      });
+      const data = await res.json();
+      setActiveProjectId(data.id);
+      window.location.href = `/invite/make?project=${encodeURIComponent(data.id)}`;
+    }
+
+    async function loadProjects() {
+      try {
+        const res = await fetch('/api/projects');
+        const data = await res.json();
+        const items = data.projects || [];
+        if (!items.length) { projectsSec.hidden = true; return; }
+        projectsSec.hidden = false;
+        projectsList.innerHTML = items.map((p) => `
+          <div class="proj-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+                <span class="ico-circle">${icon(String(p.theme).startsWith('otl:') ? 'crown' : 'layers', 15)}</span>
+                <div style="min-width:0;">
+                  <strong style="font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.title)}</strong>
+                  <span style="font-size:11.5px;color:var(--muted);">${esc(p.theme)} · ${esc(p.event_type)}</span>
+                </div>
+              </div>
+              <button type="button" class="icon-btn" data-del-proj="${esc(p.id)}" title="Delete project">${icon('x', 13)}</button>
+            </div>
+            <a class="btn-outline btn-sm" style="width:100%;margin-top:auto;" href="/invite/make?project=${encodeURIComponent(p.id)}">Open in Editor</a>
+          </div>
+        `).join('');
+        projectsList.querySelectorAll('[data-del-proj]').forEach((btn) => {
+          btn.onclick = async () => {
+            await fetch(`/api/projects/${encodeURIComponent(btn.dataset.delProj)}`, { method: 'DELETE' });
+            loadProjects();
+          };
+        });
+      } catch {}
+    }
+
+    document.querySelectorAll('[data-sample]').forEach((btn) => {
+      btn.onclick = () => {
+        promptInp.value = btn.dataset.sample;
+        if (btn.dataset.sampleStudio) {
+          promptStudioSel.value = btn.dataset.sampleStudio;
+          promptLuxSel.value = '';
+        } else if (btn.dataset.sampleLux) {
+          promptLuxSel.value = btn.dataset.sampleLux;
+          promptStudioSel.value = '';
+        }
+        syncHubPromptDropdowns();
+        promptInp.focus();
+      };
+    });
+
+    toggleBriefBtn.onclick = () => { briefDrawer.hidden = !briefDrawer.hidden; };
+
+    generateBtn.onclick = async () => {
+      const prompt = promptInp.value.trim();
+      const brief = {
+        occasion: document.getElementById('bOccasion').value,
+        date: document.getElementById('bDate').value,
+        name1: document.getElementById('bName1').value.trim(),
+        name2: document.getElementById('bName2').value.trim(),
+        venueName: document.getElementById('bVenue').value.trim(),
+        city: document.getElementById('bCity').value.trim(),
+      };
+      if (!prompt && !brief.name1) {
+        genStatus.textContent = 'Enter a prompt or pick one of the sample chips above first.';
+        promptInp.focus();
+        return;
+      }
+      generateBtn.disabled = true;
+      generateBtn.innerHTML = `${icon('sparkles', 14)} Generating...`;
+      genStatus.textContent = 'Synthesizing brief, 5-scene storyboard, widgets & copy...';
+      try {
+        const chosenTheme = promptLuxSel.value || promptStudioSel.value;
+        const res = await fetch('/api/ai/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            prompt,
+            brief,
+            themeSlug: chosenTheme,
+            mode: chosenTheme.startsWith('otl:') ? 'luxury' : '',
+            occasion: brief.occasion,
+            aiConfig: loadAiSettings(),
+          }),
+        });
+        const data = await res.json();
+        await createAndOpenProject(data.patch.theme, data.patch);
+      } catch {
+        genStatus.textContent = 'Failed to generate project. Please try again.';
+        generateBtn.disabled = false;
+        generateBtn.innerHTML = `${icon('sparkles', 14)}<span>Generate with AI</span><span class="btn-circle-ico">${icon('arrowUpRight', 12)}</span>`;
+      }
+    };
+
+    filters.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-filter]');
+      if (!btn) return;
+      activeCat = btn.dataset.filter;
+      renderGallery();
+    });
+
+    luxPanel.addEventListener('click', (e) => {
+      const le = e.target.closest('[data-le]');
+      const lt = e.target.closest('[data-lt]');
+      const ls = e.target.closest('[data-ls]');
+      const langBtn = e.target.closest('[data-lang]');
+      if (le) {
+        luxFilter.event = le.dataset.le;
+        document.getElementById('luxEventRow').querySelectorAll('.cat-pill').forEach((b) => b.classList.remove('active'));
+        le.classList.add('active');
+        renderLuxuryGrid();
+      } else if (lt) {
+        luxFilter.trad = lt.dataset.lt;
+        document.getElementById('luxTradRow').querySelectorAll('.cat-pill').forEach((b) => b.classList.remove('active'));
+        lt.classList.add('active');
+        renderLuxuryGrid();
+      } else if (ls) {
+        luxFilter.style = ls.dataset.ls;
+        document.getElementById('luxStyleRow').querySelectorAll('.cat-pill').forEach((b) => b.classList.remove('active'));
+        ls.classList.add('active');
+        renderLuxuryGrid();
+      } else if (langBtn) {
+        luxFilter.lang = langBtn.dataset.lang;
+        document.getElementById('luxLangSwitch').querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('active'));
+        langBtn.classList.add('active');
+        renderLuxuryGrid();
+      }
+    });
+
+    luxSearchInp.addEventListener('input', () => {
+      luxFilter.search = luxSearchInp.value;
+      if (activeCat === 'luxury') renderLuxuryGrid();
+    });
+
+    document.getElementById('copyDiyPromptBtn').onclick = () => {
+      navigator.clipboard?.writeText(document.getElementById('diyPromptBlock').textContent || '');
+      const btn = document.getElementById('copyDiyPromptBtn');
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = 'Copy Starter Prompt'; }, 1800);
+    };
+
+    function openLegalDoc(title, paragraphs) {
+      modalCard.style.maxWidth = '540px';
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalSub').textContent = 'Invite Studio';
+      document.getElementById('modalBody').innerHTML = paragraphs.map((p) => `<p style="font-size:13px;line-height:1.55;color:var(--ink2);margin:0 0 10px;">${esc(p)}</p>`).join('');
+      document.getElementById('modalFoot').innerHTML = `<button type="button" class="btn-primary" id="closeLegalBtn">Done</button>`;
+      document.getElementById('closeLegalBtn').onclick = () => { mb.hidden = true; };
+      mb.hidden = false;
+    }
+
+    document.getElementById('hubTermsBtn').onclick = () => openLegalDoc('Terms of Use', [
+      'Invite Studio provides self-contained 3D digital invitation downloads and live hosted pages for personal celebrations.',
+      'Once an order is unlocked for a specific couple/honoree name and event date, identity lock binds that download to those details while allowing unlimited updates to photos, schedule, dress code, music, and RSVP settings.',
+    ]);
+    document.getElementById('hubRefundBtn').onclick = () => openLegalDoc('Refund Policy', [
+      'Every Studio & Luxury design offers free interactive previews before unlocking.',
+      'Because digital files are delivered immediately upon payment, completed downloads are generally final; contact support within 7 days for technical issues or accidental duplicate orders.',
+    ]);
+
+    document.getElementById('modalCloseX').onclick = () => { mb.hidden = true; modalCard.style.maxWidth = ''; };
+    document.getElementById('aiSettingsHubBtn').onclick = () => {
+      modalCard.style.maxWidth = '520px';
+      const cur = loadAiSettings();
+      document.getElementById('modalTitle').textContent = 'AI Copilot Settings';
+      document.getElementById('modalSub').textContent = 'Optional: add a Gemini or OpenAI key for live copywriting.';
+      document.getElementById('modalBody').innerHTML = `
+        <div class="field">
+          <label for="hubAiProv">Provider</label>
+          <select id="hubAiProv" class="sel">
+            <option value="" ${!cur.provider ? 'selected' : ''}>Built-in Zero-Key Synthesizer (Offline)</option>
+            <option value="gemini" ${cur.provider === 'gemini' ? 'selected' : ''}>Google Gemini API</option>
+            <option value="openai" ${cur.provider === 'openai' ? 'selected' : ''}>OpenAI API</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="hubAiKey">API Key <span class="opt">stored locally</span></label>
+          <input id="hubAiKey" type="password" class="inp" value="${esc(cur.apiKey || '')}" placeholder="Paste optional API key..." />
+        </div>
+      `;
+      document.getElementById('modalFoot').innerHTML = `<button type="button" class="btn-primary" id="hubAiSave">Save Settings</button>`;
+      document.getElementById('hubAiSave').onclick = () => {
+        saveAiSettings({ provider: document.getElementById('hubAiProv').value, apiKey: document.getElementById('hubAiKey').value.trim() });
+        mb.hidden = true;
+      };
+      mb.hidden = false;
+    };
+
+    renderGallery();
+    loadProjects();
+  </script>
+</body>
+</html>
