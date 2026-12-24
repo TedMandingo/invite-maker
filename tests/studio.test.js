@@ -563,10 +563,18 @@ describe('Invite Studio Scrollytelling + 8-Step Workflow Integration', () => {
       assert.ok(fs.existsSync(path.join(ROOT, 'public', song.url)), `Missing song ${song.url}`);
     }
 
-    // Hub page shows updated counts and Minimalism filter pill
+    // Hub page shows updated counts, collection pills, and unified search/filter bar
     const hubHtml = await (await fetch(`${baseUrl}/invite/`)).text();
+    assert.match(hubHtml, /id="galleryTotalBadge"/);
+    assert.match(hubHtml, /All Templates \(120\)/);
     assert.match(hubHtml, /Studio Library \(89\)/);
     assert.match(hubHtml, /Minimalism \(39\)/);
+    assert.match(hubHtml, /Baroque \(50\)/);
+    assert.match(hubHtml, /Luxury Templates \(31\)/);
+    assert.match(hubHtml, /Saved \(0\)/);
+    assert.match(hubHtml, /id="tplFilterBar"/);
+    assert.match(hubHtml, /id="tplSubFilters"/);
+    assert.match(hubHtml, /id="tplSearchInp"/);
 
     // Render distinct hero families + ZIP asset extraction
     for (const slug of [

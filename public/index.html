@@ -129,31 +129,49 @@
 
     <!-- Template Gallery -->
     <section id="collection">
-      <div class="hub-tabs">
-        <div>
+      <div class="hub-tabs tpl-head-row">
+        <div class="tpl-head-left">
           <h2 class="hub-section-title">Invitation Templates</h2>
-          <p id="gallerySubTxt" style="margin:3px 0 0;font-size:12.5px;color:var(--muted);">Browse Minimalism (39 · 34 Sponsalia + 5 Editorial 3D), Baroque (50), or Luxury Templates (31).</p>
+          <span class="tpl-count-badge" id="galleryTotalBadge" aria-live="polite">120</span>
         </div>
-        <div class="cat-filters" id="catFilters" role="tablist" aria-label="Filter designs">
-          <button type="button" class="cat-pill active" data-filter="all">Studio Library (89)</button>
+        <div class="cat-filters" id="catFilters" role="tablist" aria-label="Filter template collections">
+          <button type="button" class="cat-pill active" data-filter="all">All Templates (120)</button>
+          <button type="button" class="cat-pill" data-filter="studio">Studio Library (89)</button>
           <button type="button" class="cat-pill" data-filter="minimalism">Minimalism (39)</button>
           <button type="button" class="cat-pill" data-filter="baroque">Baroque (50)</button>
           <button type="button" class="cat-pill lux-cat-pill" data-filter="luxury">Luxury Templates (31)</button>
-          <button type="button" class="cat-pill" data-filter="hindu">Hindu</button>
-          <button type="button" class="cat-pill" data-filter="christian">Christian</button>
-          <button type="button" class="cat-pill" data-filter="muslim">Muslim</button>
+          <button type="button" class="cat-pill" data-filter="saved">Saved (0)</button>
+        </div>
+      </div>
+
+      <!-- Unified Style Filter & Search Pill Bar -->
+      <div class="tpl-filter-bar" id="tplFilterBar" role="region" aria-label="Filter and search invitation templates">
+        <div class="tpl-sub-filters" id="tplSubFilters" role="tablist" aria-label="Filter by style or tradition">
+          <button type="button" class="cat-pill active" data-sub="all">All</button>
+          <button type="button" class="cat-pill" data-sub="new">New</button>
+          <button type="button" class="cat-pill" data-sub="classic">Classic</button>
+          <button type="button" class="cat-pill" data-sub="floral">Floral</button>
+          <button type="button" class="cat-pill" data-sub="minimal">Minimal</button>
+          <button type="button" class="cat-pill" data-sub="editorial">Editorial</button>
+          <button type="button" class="cat-pill" data-sub="hindu">Hindu</button>
+          <button type="button" class="cat-pill" data-sub="christian">Christian</button>
+          <button type="button" class="cat-pill" data-sub="muslim">Muslim</button>
+        </div>
+        <div class="tpl-search-wrap">
+          <span class="tpl-search-ico" id="tplSearchIcon" aria-hidden="true"></span>
+          <input id="tplSearchInp" type="search" class="tpl-search-inp" placeholder="Search designs..." aria-label="Search invitation templates" />
+          <button type="button" id="tplSearchClear" class="tpl-search-clear" hidden aria-label="Clear search">×</button>
         </div>
       </div>
 
       <!-- Luxury 3-Axis Filter Bar (visible when Luxury Templates tab active) -->
       <div id="luxFilterPanel" class="lux-filter-panel" hidden>
         <div class="lux-filter-top">
-          <div class="lux-search-wrap">
-            <span id="luxSearchIcon"></span>
-            <input id="luxSearchInp" type="search" class="inp" placeholder="Search 31 Luxury designs by name, mood, or city..." aria-label="Search Luxury templates" />
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="lux-filter-lbl" style="min-width:auto;">Luxury Filters</span>
+            <span id="luxCountLabel" style="font-size:12px;font-weight:700;color:var(--muted);">Showing 31 of 31</span>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span id="luxCountLabel" style="font-size:12px;font-weight:700;color:var(--muted);">Showing 31 of 31</span>
             <div class="seg" id="luxLangSwitch" role="group" aria-label="Catalog language">
               <button type="button" class="seg-btn active" data-lang="en">EN</button>
               <button type="button" class="seg-btn" data-lang="ru">RU</button>
@@ -292,29 +310,58 @@
     document.getElementById('hubBrandOrb').innerHTML = icon('sparkles', 16);
     document.getElementById('aiSettingsHubBtn').innerHTML = icon('sliders', 16);
     document.getElementById('promptSearchIco').innerHTML = icon('search', 16);
-    document.getElementById('luxSearchIcon').innerHTML = icon('search', 14);
+    document.getElementById('tplSearchIcon').innerHTML = icon('search', 15);
     document.getElementById('toggleBriefBtn').innerHTML = `${icon('sliders', 13)} Guided Brief`;
     document.getElementById('generateAiBtn').innerHTML = `${icon('sparkles', 14)}<span>Generate with AI</span><span class="btn-circle-ico">${icon('arrowUpRight', 12)}</span>`;
     document.getElementById('hubEditorBtn').innerHTML = `<span>Open Editor</span>${icon('arrowUpRight', 13)}`;
     document.getElementById('modalCloseX').innerHTML = icon('x', 14);
 
+    const POPULAR_LUX = new Set(['ruby-hour', 'love-simulator', 'behind-the-curtain', 'lotus-palace', 'christmas-family-album']);
+    const RU_LABELS = { wedding: 'Свадьба', birthday: 'День рождения', card: 'Открытка', popular: 'ПОПУЛЯРНОЕ', choose: 'Выбрать дизайн', demo: 'Демо' };
+    const EN_LABELS = { wedding: 'Wedding', birthday: 'Birthday', card: 'Greeting Card', popular: 'MOST POPULAR', choose: 'Choose this design', demo: 'Live Demo' };
+    const SAVED_TPLS_KEY = 'inviteStudio:savedTemplates';
+    const loadSavedSet = () => {
+      try {
+        const arr = JSON.parse(localStorage.getItem(SAVED_TPLS_KEY) || '[]');
+        return new Set(Array.isArray(arr) ? arr : []);
+      } catch { return new Set(); }
+    };
+    const savedSlugs = loadSavedSet();
+    function persistSavedSet() {
+      try { localStorage.setItem(SAVED_TPLS_KEY, JSON.stringify([...savedSlugs])); } catch {}
+    }
+
+    const totalAllCount = THEMES.length + OTL_THEMES.length;
+    const minCount = THEMES.filter((t) => !t.fromInviteMaker).length;
+    const bqCount = THEMES.filter((t) => t.fromInviteMaker).length;
     const allPill = document.querySelector('[data-filter="all"]');
-    if (allPill) allPill.textContent = `Studio Library (${THEMES.length})`;
+    const studioPill = document.querySelector('[data-filter="studio"]');
+    const minPill = document.querySelector('[data-filter="minimalism"]');
+    const bqPill = document.querySelector('[data-filter="baroque"]');
     const luxPill = document.querySelector('[data-filter="luxury"]');
+    const savedPill = document.querySelector('[data-filter="saved"]');
+    const galleryTotalBadge = document.getElementById('galleryTotalBadge');
+
+    if (allPill) allPill.textContent = `All Templates (${totalAllCount})`;
+    if (studioPill) studioPill.textContent = `Studio Library (${THEMES.length})`;
+    if (minPill) minPill.textContent = `Minimalism (${minCount})`;
+    if (bqPill) bqPill.textContent = `Baroque (${bqCount})`;
     if (luxPill) luxPill.innerHTML = `${icon('crown', 13)} <span>Luxury Templates (${OTL_THEMES.length})</span>`;
+    const updateSavedPill = () => {
+      if (savedPill) savedPill.textContent = `Saved (${savedSlugs.size})`;
+    };
+    updateSavedPill();
 
     document.querySelectorAll('#sampleChipRow .prompt-chip').forEach((c) => {
       c.innerHTML = `${icon('sparkles', 12)} ${c.textContent}`;
     });
 
-    const POPULAR_LUX = new Set(['ruby-hour', 'love-simulator', 'behind-the-curtain', 'lotus-palace', 'christmas-family-album']);
-    const RU_LABELS = { wedding: 'Свадьба', birthday: 'День рождения', card: 'Открытка', popular: 'ПОПУЛЯРНОЕ', choose: 'Выбрать дизайн', demo: 'Демо' };
-    const EN_LABELS = { wedding: 'Wedding', birthday: 'Birthday', card: 'Greeting Card', popular: 'MOST POPULAR', choose: 'Choose this design', demo: 'Live Demo' };
-
     const grid = document.getElementById('catGrid');
     const filters = document.getElementById('catFilters');
+    const subFilters = document.getElementById('tplSubFilters');
+    const tplSearchInp = document.getElementById('tplSearchInp');
+    const tplSearchClear = document.getElementById('tplSearchClear');
     const luxPanel = document.getElementById('luxFilterPanel');
-    const luxSearchInp = document.getElementById('luxSearchInp');
     const luxCountLabel = document.getElementById('luxCountLabel');
     const promptStudioSel = document.getElementById('promptStudioSel');
     const promptLuxSel = document.getElementById('promptLuxSel');
@@ -369,9 +416,53 @@
     });
 
     let activeCat = new URLSearchParams(window.location.search).get('category') === 'luxury' ? 'luxury' : 'all';
+    let activeSub = 'all';
+    let searchQuery = '';
     const luxFilter = { event: 'all', trad: 'all', style: 'all', search: '', lang: 'en' };
     let videoObserver = null;
     let invJsLoaded = false;
+
+    const foldText = (v) => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const corpusCache = new Map();
+    function getItemCorpus(t) {
+      if (corpusCache.has(t.slug)) return corpusCache.get(t.slug);
+      let extra = '';
+      if (t.isSponsalia) {
+        const sp = getSponsaliaTemplate(t.slug);
+        extra = `minimalism sponsalia ${sp?.style || ''} ${sp?.tagline || ''} ${sp?.demo?.hero?.place || ''} ${sp?.demo?.couple?.nameA || ''} ${sp?.demo?.couple?.nameB || ''}`;
+      } else if (t.isOtl) {
+        extra = `luxury on the list ${t.event || ''} ${t.tone || ''} ${(t.traditions || []).join(' ')} ${(t.styles || []).join(' ')} ${t.mood?.en || ''} ${t.mood?.ru || ''}`;
+      } else if (t.fromInviteMaker) {
+        extra = `baroque studio library 3d ${t.stageLabel || ''} ${t.faith || ''}`;
+      } else {
+        extra = `minimalism editorial 3d ${t.stageLabel || ''} ${t.faith || ''}`;
+      }
+      const out = foldText(`${t.name} ${t.slug} ${t.id || ''} ${t.faith || ''} ${t.style || ''} ${extra}`);
+      corpusCache.set(t.slug, out);
+      return out;
+    }
+
+    function matchesSearchAndSub(t) {
+      const corpus = getItemCorpus(t);
+      if (activeSub !== 'all') {
+        if (activeSub === 'new' && !(t.isNew || t.isSponsalia || POPULAR_LUX.has(t.id))) return false;
+        else if (activeSub === 'classic' && !(/(classic|traditional|heritage|royal|vintage|velvet|scroll|court|italian|gilded|lace|palace|maharani)/.test(corpus) || (t.styles || []).includes('classic') || (t.styles || []).includes('royal'))) return false;
+        else if (activeSub === 'floral' && !(/(floral|rose|lotus|flower|botanical|garden|jardin|roseraie|magnolia|herbier|flora|bloom|arum|acquerello|petals|spring)/.test(corpus) || (t.styles || []).includes('floral'))) return false;
+        else if (activeSub === 'minimal' && !(t.faith === 'minimal' || t.faith === 'editorial' || /(minimal|swiss|typograf|modern|clean|couture|monogram|marble|carrara|vellum)/.test(corpus))) return false;
+        else if (activeSub === 'editorial' && !((!t.fromInviteMaker && !t.isOtl) || /(editorial|magazine|playful|cinema|letter|newspaper|theatre|curtain|ribbon)/.test(corpus))) return false;
+        else if (activeSub === 'hindu' && !(t.faith === 'hindu' || (t.traditions || []).includes('indian') || /(hindu|shubh|mandap|ganesh|indian|udaipur|jaipur|maharani)/.test(corpus))) return false;
+        else if (activeSub === 'christian' && !(t.faith === 'christian' || (t.traditions || []).includes('western') || /(christian|chapel|cross|cathedral|western)/.test(corpus))) return false;
+        else if (activeSub === 'muslim' && !(t.faith === 'muslim' || (t.traditions || []).includes('arab') || /(muslim|nikah|nikaah|islamic|arab|crescent)/.test(corpus))) return false;
+      }
+      const q = foldText(searchQuery.trim());
+      if (q) {
+        const tokens = q.split(/\s+/).filter(Boolean);
+        for (const tok of tokens) {
+          if (!corpus.includes(tok)) return false;
+        }
+      }
+      return true;
+    }
 
     function esc(s) {
       return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -575,141 +666,17 @@
       });
     }
 
-    function renderStudioGrid(filter) {
-      teardownObserver();
-      luxPanel.hidden = true;
-      const items = filter === 'all'
-        ? THEMES
-        : filter === 'minimalism'
-          ? THEMES.filter((t) => !t.fromInviteMaker)
-          : filter === 'baroque'
-            ? THEMES.filter((t) => t.fromInviteMaker)
-            : THEMES.filter((t) => t.faith === filter || (filter === 'minimal' && t.studioFaith === 'any'));
-      grid.className = 'cat-grid lux-grid';
-
-      grid.innerHTML = items.map((t, idx) => {
-        if (t.isSponsalia && (t.vetrinaUrl || t.coverUrl)) {
-          const cover = `/${t.vetrinaUrl || t.coverUrl}`;
-          return `
-            <article class="theme-card lux-card" data-studio-slug="${esc(t.slug)}">
-              <div class="lux-media">
-                <img src="${esc(cover)}" alt="${esc(t.name)} Minimalism preview" loading="lazy" />
-                <div class="lux-top-badges">
-                  <span class="lux-pill">${esc(t.style || 'Minimalism')}</span>
-                  <span class="lux-pill">Minimalism</span>
-                </div>
-                <button type="button" class="lux-preview-fab" data-studio-preview="${esc(t.slug)}" title="Preview ${esc(t.name)}" aria-label="Preview ${esc(t.name)}">${icon('arrowUpRight', 14)}</button>
-              </div>
-              <div class="theme-card-bd">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                  <strong style="font-size:14px;">${esc(t.name)}</strong>
-                  <span style="font-size:10.5px;text-transform:uppercase;color:var(--muted);font-weight:700;">Minimalism</span>
-                </div>
-                <div style="font-size:12px;color:var(--muted);">${esc(t.stageLabel)}</div>
-                <div class="lux-card-acts">
-                  <button type="button" class="btn-primary btn-sm" style="justify-content:center;" data-use-theme="${esc(t.slug)}">Use Template</button>
-                  <button type="button" class="btn-outline btn-sm" data-studio-preview="${esc(t.slug)}">Demo</button>
-                </div>
-              </div>
-            </article>
-          `;
-        }
-        if (t.fromInviteMaker && t.coverUrl) {
-          const cover = `/${t.coverUrl}`;
-          const video = t.videoUrl ? `/${t.videoUrl}` : '';
-          return `
-            <article class="theme-card lux-card" data-studio-slug="${esc(t.slug)}">
-              <div class="lux-media ${video ? 'has-video' : ''}">
-                <img src="${esc(cover)}" alt="${esc(t.name)} Studio 3D preview" loading="lazy" />
-                ${video ? `<video data-src="${esc(video)}" poster="${esc(cover)}" muted loop playsinline preload="none"></video>` : ''}
-                <div class="lux-top-badges">
-                  <span class="lux-pill">${String(idx + 1).padStart(2, '0')} · ${esc(t.faith)}</span>
-                  <span class="lux-pill">3D Entrance</span>
-                </div>
-                <button type="button" class="lux-preview-fab" data-studio-preview="${esc(t.slug)}" title="Preview ${esc(t.name)}" aria-label="Preview ${esc(t.name)}">${icon('arrowUpRight', 14)}</button>
-              </div>
-              <div class="theme-card-bd">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                  <strong style="font-size:14px;">${esc(t.name)}</strong>
-                  <span style="font-size:10.5px;text-transform:uppercase;color:var(--muted);font-weight:700;">${esc(t.faith)}</span>
-                </div>
-                <div style="font-size:12px;color:var(--muted);">${esc(t.stageLabel)}</div>
-                <div class="lux-card-acts">
-                  <button type="button" class="btn-primary btn-sm" style="justify-content:center;" data-use-theme="${esc(t.slug)}">Use Template</button>
-                  <button type="button" class="btn-outline btn-sm" data-studio-preview="${esc(t.slug)}">Demo</button>
-                </div>
-              </div>
-            </article>
-          `;
-        }
-        return `
-          <article class="theme-card">
-            <div class="theme-swatch" style="background:linear-gradient(145deg, ${t.bg}, ${t.accent2});color:${t.inkOnDark};min-height:220px;">
-              <span class="theme-badge">${t.isNew ? 'Original · ' : ''}${esc(t.stageLabel)}</span>
-              <div>
-                <div style="font:400 24px/1.1 ${t.fontDisplay};color:${t.gold};">Aarav &amp; Ananya</div>
-                <div style="font-size:11.5px;opacity:.85;margin-top:4px;">${esc(t.name)}</div>
-              </div>
-            </div>
-            <div class="theme-card-bd">
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <strong style="font-size:13.5px;">${esc(t.name)}</strong>
-                <span style="font-size:10.5px;text-transform:uppercase;color:var(--muted);font-weight:700;">${esc(t.faith)}</span>
-              </div>
-              <div style="font-size:12px;color:var(--muted);">3D Entrance: ${esc(t.stageLabel)}</div>
-              <button type="button" class="btn-white" style="margin-top:auto;width:100%;" data-use-theme="${esc(t.slug)}">Use Template</button>
-            </div>
-          </article>
-        `;
-      }).join('');
-
-      grid.querySelectorAll('[data-use-theme]').forEach((btn) => {
-        btn.onclick = () => createAndOpenProject(btn.dataset.useTheme);
-      });
-      grid.querySelectorAll('[data-studio-preview]').forEach((btn) => {
-        btn.onclick = () => {
-          const item = THEMES.find((x) => x.slug === btn.dataset.studioPreview);
-          if (item) openStudioPreviewModal(item);
-        };
-      });
-      attachLazyVideoObserver();
+    function saveToggleHtml(slug, isSwatch = false) {
+      const saved = savedSlugs.has(slug);
+      const cls = isSwatch ? 'tpl-save-swatch-btn' : 'tpl-save-fab';
+      return `<button type="button" class="${cls} ${saved ? 'is-saved' : ''}" data-save-tpl="${esc(slug)}" title="${saved ? 'Remove from Saved' : 'Save template'}" aria-label="${saved ? 'Remove from Saved' : 'Save template'}" aria-pressed="${saved ? 'true' : 'false'}">${icon('heart', 14)}</button>`;
     }
 
-    function renderLuxuryGrid() {
-      teardownObserver();
-      grid.className = 'cat-grid lux-grid';
-      luxPanel.hidden = false;
-
-      const q = luxFilter.search.trim().toLowerCase();
-      const items = OTL_THEMES.filter((t) => {
-        if (luxFilter.event !== 'all' && t.event !== luxFilter.event) return false;
-        if (luxFilter.trad !== 'all' && !(t.traditions || []).includes(luxFilter.trad)) return false;
-        if (luxFilter.style !== 'all' && !(t.styles || []).includes(luxFilter.style)) return false;
-        if (q) {
-          const hay = `${t.name} ${t.id} ${t.mood?.en || ''} ${t.mood?.ru || ''} ${(t.styles || []).join(' ')} ${(t.traditions || []).join(' ')}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      });
-
-      const L = luxFilter.lang === 'ru' ? RU_LABELS : EN_LABELS;
-      luxCountLabel.textContent = `Showing ${items.length} of ${OTL_THEMES.length}`;
-
-      if (!items.length) {
-        grid.innerHTML = `<div class="insp-card" style="grid-column:1 / -1;text-align:center;padding:28px;"><strong>No Luxury templates match that combination.</strong><div style="margin-top:8px;"><button type="button" class="btn-soft btn-sm" id="resetLuxFiltersBtn">Reset Filters</button></div></div>`;
-        document.getElementById('resetLuxFiltersBtn')?.addEventListener('click', () => {
-          luxFilter.event = 'all'; luxFilter.trad = 'all'; luxFilter.style = 'all'; luxFilter.search = '';
-          luxSearchInp.value = '';
-          luxPanel.querySelectorAll('.cat-pill').forEach((p) => p.classList.remove('active'));
-          luxPanel.querySelectorAll('[data-le="all"],[data-lt="all"],[data-ls="all"]').forEach((p) => p.classList.add('active'));
-          renderLuxuryGrid();
-        });
-        return;
-      }
-
-      grid.innerHTML = items.map((t) => {
+    function renderStudioCard(t, idx) {
+      if (t.isOtl) {
         const isPop = POPULAR_LUX.has(t.id);
         const cat = getLuxuryCategory(t);
+        const L = luxFilter.lang === 'ru' ? RU_LABELS : EN_LABELS;
         const catLabel = L[cat] || t.event;
         const moodText = t.mood?.[luxFilter.lang] || t.mood?.en || '';
         const cover = t.coverLocal.startsWith('/') ? t.coverLocal : `/${t.coverLocal}`;
@@ -722,14 +689,15 @@
               <div class="lux-top-badges">
                 ${isPop ? `<span class="lux-pill popular">${L.popular}</span>` : ''}
                 ${t.id === 'arabian-veil' ? '<span class="lux-pill">RTL · AR</span>' : ''}
-                <span class="lux-pill">${video ? '3D Opening' : 'Interactive'}</span>
+                <span class="lux-pill">Luxury</span>
               </div>
+              ${saveToggleHtml(t.slug)}
               <button type="button" class="lux-preview-fab" data-lux-preview="${esc(t.id)}" title="Preview ${esc(t.name)}" aria-label="Preview ${esc(t.name)}">${icon('arrowUpRight', 14)}</button>
             </div>
             <div class="theme-card-bd">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
                 <strong style="font-size:14px;">${esc(t.name)}</strong>
-                <span style="font-size:10.5px;text-transform:uppercase;color:var(--muted);font-weight:700;">${esc(catLabel)}</span>
+                <span style="font-size:10.5px;text-transform:uppercase;color:var(--muted);font-weight:700;">Luxury · ${esc(catLabel)}</span>
               </div>
               <div style="font-size:12px;color:var(--muted);line-height:1.4;">${esc(moodText)}</div>
               <div class="lux-card-acts">
@@ -739,16 +707,195 @@
             </div>
           </article>
         `;
-      }).join('');
+      }
+      if (t.isSponsalia && (t.vetrinaUrl || t.coverUrl)) {
+        const cover = `/${t.vetrinaUrl || t.coverUrl}`;
+        return `
+          <article class="theme-card lux-card" data-studio-slug="${esc(t.slug)}">
+            <div class="lux-media">
+              <img src="${esc(cover)}" alt="${esc(t.name)} Minimalism preview" loading="lazy" />
+              <div class="lux-top-badges">
+                <span class="lux-pill">${esc(t.style || 'Minimalism')}</span>
+                <span class="lux-pill">Minimalism</span>
+              </div>
+              ${saveToggleHtml(t.slug)}
+              <button type="button" class="lux-preview-fab" data-studio-preview="${esc(t.slug)}" title="Preview ${esc(t.name)}" aria-label="Preview ${esc(t.name)}">${icon('arrowUpRight', 14)}</button>
+            </div>
+            <div class="theme-card-bd">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <strong style="font-size:14px;">${esc(t.name)}</strong>
+                <span style="font-size:10.5px;text-transform:uppercase;color:var(--muted);font-weight:700;">Minimalism</span>
+              </div>
+              <div style="font-size:12px;color:var(--muted);">${esc(t.stageLabel)}</div>
+              <div class="lux-card-acts">
+                <button type="button" class="btn-primary btn-sm" style="justify-content:center;" data-use-theme="${esc(t.slug)}">Use Template</button>
+                <button type="button" class="btn-outline btn-sm" data-studio-preview="${esc(t.slug)}">Demo</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }
+      if (t.fromInviteMaker && t.coverUrl) {
+        const cover = `/${t.coverUrl}`;
+        const video = t.videoUrl ? `/${t.videoUrl}` : '';
+        return `
+          <article class="theme-card lux-card" data-studio-slug="${esc(t.slug)}">
+            <div class="lux-media ${video ? 'has-video' : ''}">
+              <img src="${esc(cover)}" alt="${esc(t.name)} Studio 3D preview" loading="lazy" />
+              ${video ? `<video data-src="${esc(video)}" poster="${esc(cover)}" muted loop playsinline preload="none"></video>` : ''}
+              <div class="lux-top-badges">
+                <span class="lux-pill">${String(idx + 1).padStart(2, '0')} · ${esc(t.faith)}</span>
+                <span class="lux-pill">3D Entrance</span>
+              </div>
+              ${saveToggleHtml(t.slug)}
+              <button type="button" class="lux-preview-fab" data-studio-preview="${esc(t.slug)}" title="Preview ${esc(t.name)}" aria-label="Preview ${esc(t.name)}">${icon('arrowUpRight', 14)}</button>
+            </div>
+            <div class="theme-card-bd">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <strong style="font-size:14px;">${esc(t.name)}</strong>
+                <span style="font-size:10.5px;text-transform:uppercase;color:var(--muted);font-weight:700;">${esc(t.faith)}</span>
+              </div>
+              <div style="font-size:12px;color:var(--muted);">${esc(t.stageLabel)}</div>
+              <div class="lux-card-acts">
+                <button type="button" class="btn-primary btn-sm" style="justify-content:center;" data-use-theme="${esc(t.slug)}">Use Template</button>
+                <button type="button" class="btn-outline btn-sm" data-studio-preview="${esc(t.slug)}">Demo</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }
+      return `
+        <article class="theme-card">
+          <div class="theme-swatch" style="background:linear-gradient(145deg, ${t.bg}, ${t.accent2});color:${t.inkOnDark};min-height:220px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <span class="theme-badge">${t.isNew ? 'Original · ' : ''}${esc(t.stageLabel)}</span>
+              ${saveToggleHtml(t.slug, true)}
+            </div>
+            <div>
+              <div style="font:400 24px/1.1 ${t.fontDisplay};color:${t.gold};">Aarav &amp; Ananya</div>
+              <div style="font-size:11.5px;opacity:.85;margin-top:4px;">${esc(t.name)}</div>
+            </div>
+          </div>
+          <div class="theme-card-bd">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:13.5px;">${esc(t.name)}</strong>
+              <span style="font-size:10.5px;text-transform:uppercase;color:var(--muted);font-weight:700;">${esc(t.faith)}</span>
+            </div>
+            <div style="font-size:12px;color:var(--muted);">3D Entrance: ${esc(t.stageLabel)}</div>
+            <button type="button" class="btn-white" style="margin-top:auto;width:100%;" data-use-theme="${esc(t.slug)}">Use Template</button>
+          </div>
+        </article>
+      `;
+    }
 
+    function bindGridActions() {
+      grid.querySelectorAll('[data-use-theme]').forEach((btn) => {
+        btn.onclick = () => createAndOpenProject(btn.dataset.useTheme);
+      });
+      grid.querySelectorAll('[data-studio-preview]').forEach((btn) => {
+        btn.onclick = () => {
+          const item = THEMES.find((x) => x.slug === btn.dataset.studioPreview);
+          if (item) openStudioPreviewModal(item);
+        };
+      });
       grid.querySelectorAll('[data-lux-preview]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const item = OTL_THEMES.find((x) => x.id === btn.dataset.luxPreview);
           if (item) openLuxuryPreviewModal(item);
         });
       });
-
+      grid.querySelectorAll('[data-save-tpl]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const slug = btn.dataset.saveTpl;
+          if (savedSlugs.has(slug)) savedSlugs.delete(slug);
+          else savedSlugs.add(slug);
+          persistSavedSet();
+          updateSavedPill();
+          if (activeCat === 'saved') {
+            renderGallery();
+          } else {
+            const on = savedSlugs.has(slug);
+            btn.classList.toggle('is-saved', on);
+            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+            btn.title = on ? 'Remove from Saved' : 'Save template';
+          }
+        });
+      });
       attachLazyVideoObserver();
+    }
+
+    function renderEmptyGallery(titleTxt, subTxt) {
+      grid.innerHTML = `<div class="insp-card" style="grid-column:1 / -1;text-align:center;padding:30px 20px;"><strong>${esc(titleTxt)}</strong>${subTxt ? `<p style="margin:6px 0 0;font-size:12.5px;color:var(--muted);">${esc(subTxt)}</p>` : ''}<div style="margin-top:12px;"><button type="button" class="btn-soft btn-sm" id="resetAllGalleryFiltersBtn">Reset Search &amp; Filters</button></div></div>`;
+      document.getElementById('resetAllGalleryFiltersBtn')?.addEventListener('click', () => {
+        activeSub = 'all';
+        searchQuery = '';
+        tplSearchInp.value = '';
+        tplSearchClear.hidden = true;
+        luxFilter.event = 'all'; luxFilter.trad = 'all'; luxFilter.style = 'all'; luxFilter.search = '';
+        subFilters.querySelectorAll('.cat-pill').forEach((p) => p.classList.toggle('active', p.dataset.sub === 'all'));
+        luxPanel.querySelectorAll('.cat-pill').forEach((p) => p.classList.remove('active'));
+        luxPanel.querySelectorAll('[data-le="all"],[data-lt="all"],[data-ls="all"]').forEach((p) => p.classList.add('active'));
+        if (activeCat === 'saved' && !savedSlugs.size) activeCat = 'all';
+        renderGallery();
+      });
+    }
+
+    function renderStudioGrid(filter) {
+      teardownObserver();
+      luxPanel.hidden = true;
+      const basePool = filter === 'all'
+        ? [...THEMES, ...OTL_THEMES]
+        : filter === 'studio'
+          ? THEMES
+          : filter === 'minimalism'
+            ? THEMES.filter((t) => !t.fromInviteMaker)
+            : filter === 'baroque'
+              ? THEMES.filter((t) => t.fromInviteMaker)
+              : filter === 'saved'
+                ? [...THEMES, ...OTL_THEMES].filter((t) => savedSlugs.has(t.slug))
+                : THEMES;
+
+      const items = basePool.filter(matchesSearchAndSub);
+      if (galleryTotalBadge) galleryTotalBadge.textContent = String(items.length);
+      grid.className = 'cat-grid lux-grid';
+
+      if (!items.length) {
+        if (filter === 'saved' && !savedSlugs.size) {
+          renderEmptyGallery('No saved templates yet', 'Click the heart icon on any invitation card to bookmark your favorites here.');
+        } else {
+          renderEmptyGallery('No templates match your current filter or search.', 'Try another keyword, style tag, or clear filters to browse all designs.');
+        }
+        return;
+      }
+
+      grid.innerHTML = items.map((t, idx) => renderStudioCard(t, idx)).join('');
+      bindGridActions();
+    }
+
+    function renderLuxuryGrid() {
+      teardownObserver();
+      grid.className = 'cat-grid lux-grid';
+      luxPanel.hidden = false;
+
+      luxFilter.search = searchQuery;
+      const items = OTL_THEMES.filter((t) => {
+        if (luxFilter.event !== 'all' && t.event !== luxFilter.event) return false;
+        if (luxFilter.trad !== 'all' && !(t.traditions || []).includes(luxFilter.trad)) return false;
+        if (luxFilter.style !== 'all' && !(t.styles || []).includes(luxFilter.style)) return false;
+        return matchesSearchAndSub(t);
+      });
+
+      luxCountLabel.textContent = `Showing ${items.length} of ${OTL_THEMES.length}`;
+      if (galleryTotalBadge) galleryTotalBadge.textContent = String(items.length);
+
+      if (!items.length) {
+        renderEmptyGallery('No Luxury templates match that combination.', 'Try clearing a style/tradition filter or search term.');
+        return;
+      }
+
+      grid.innerHTML = items.map((t, idx) => renderStudioCard(t, idx)).join('');
+      bindGridActions();
     }
 
     function openLuxuryPreviewModal(t) {
@@ -1021,6 +1168,37 @@
       renderGallery();
     });
 
+    subFilters.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-sub]');
+      if (!btn) return;
+      activeSub = btn.dataset.sub;
+      subFilters.querySelectorAll('.cat-pill').forEach((b) => b.classList.toggle('active', b === btn));
+      renderGallery();
+    });
+
+    tplSearchInp.addEventListener('input', () => {
+      searchQuery = tplSearchInp.value;
+      tplSearchClear.hidden = !searchQuery.length;
+      renderGallery();
+    });
+
+    tplSearchInp.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && tplSearchInp.value) {
+        tplSearchInp.value = '';
+        searchQuery = '';
+        tplSearchClear.hidden = true;
+        renderGallery();
+      }
+    });
+
+    tplSearchClear.addEventListener('click', () => {
+      tplSearchInp.value = '';
+      searchQuery = '';
+      tplSearchClear.hidden = true;
+      tplSearchInp.focus();
+      renderGallery();
+    });
+
     luxPanel.addEventListener('click', (e) => {
       const le = e.target.closest('[data-le]');
       const lt = e.target.closest('[data-lt]');
@@ -1047,11 +1225,6 @@
         langBtn.classList.add('active');
         renderLuxuryGrid();
       }
-    });
-
-    luxSearchInp.addEventListener('input', () => {
-      luxFilter.search = luxSearchInp.value;
-      if (activeCat === 'luxury') renderLuxuryGrid();
     });
 
     document.getElementById('copyDiyPromptBtn').onclick = () => {
